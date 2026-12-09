@@ -34,8 +34,8 @@
         <!-- Center Nav -->
         <nav class="hidden md:flex items-center gap-8 font-body-sm text-body-sm text-on-surface-variant">
           <a href="#el-cafe" class="hover:text-primary transition-colors duration-200">El Café</a>
-          <a href="#origen" class="hover:text-primary transition-colors duration-200">Origen &amp; Terroir</a>
-          <a href="#ficha-tecnica" class="hover:text-primary transition-colors duration-200">Ficha Técnica</a>
+          <a href="#presentaciones" class="hover:text-primary transition-colors duration-200">Presentaciones</a>
+          <a href="#origen" class="hover:text-primary transition-colors duration-200">Origen</a>
           <a href="#suscripcion" class="hover:text-primary transition-colors duration-200 flex items-center gap-1.5">
             <span>Suscripción</span>
             <span class="text-[9px] px-1.5 py-0.2 rounded bg-primary/15 text-primary border border-primary/30 uppercase tracking-wider font-semibold">-10%</span>

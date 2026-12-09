@@ -221,7 +221,7 @@ const callouts: CalloutItem[] = [
     id: 'origin',
     badge: 'ORIGEN · ESTRICTA ALTURA',
     title: 'Jaltenango, Chiapas',
-    detail: '1,300 – 1,600 msnm · Sierra Madre',
+    detail: '1,300 – 1,600 msnm · En Grano',
     anchor: { left: '43.4%', top: '57.7%' },
     mobileAnchor: { left: '37.6%', top: '59.6%' },
     cardEnd: { x: 188, y: 148 },
