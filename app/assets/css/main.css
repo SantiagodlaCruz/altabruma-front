@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-on-surface font-jakarta antialiased selection:bg-primary selection:text-on-primary;
+  }
+}
+
+@layer components {
+  .theme-card {
+    @apply bg-surface-container-low border border-outline-variant/25 rounded-xl shadow-2xl backdrop-blur-sm;
+  }
+
+  .theme-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label-caps text-label-caps uppercase font-semibold rounded hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed select-none;
+  }
+
+  .theme-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-surface-container-lowest border border-outline-variant/35 text-on-surface font-label-caps text-label-caps uppercase rounded hover:bg-surface-container-high hover:border-outline transition-all duration-200;
+  }
+
+  .theme-input {
+    @apply w-full bg-surface-container-lowest border border-outline-variant/35 rounded px-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200;
+  }
+}
+
+.ambient-glow {
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgb(var(--color-primary) / 0.12) 0%,
+    rgb(var(--color-bg) / 0) 70%
+  );
+}
+
+.ambient-glow-login {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgb(var(--color-primary) / 0.14) 0%,
+    rgb(var(--color-bg) / 0) 75%
+  );
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--color-bg));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-surface-high));
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--color-primary));
+}
