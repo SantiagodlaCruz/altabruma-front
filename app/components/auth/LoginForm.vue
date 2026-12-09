@@ -454,7 +454,7 @@ async function onLoginSubmit(values: any, { setErrors }: any) {
 
     await cartStore.fetchCart()
     successMessage.value = response.message || 'Sesión iniciada correctamente.'
-    const redirectPath = (route.query.redirect as string) || '/'
+    const redirectPath = (route.query.redirect as string) || '/mi-cuenta?tab=pedidos'
     setTimeout(() => {
       router.push(redirectPath)
     }, 500)

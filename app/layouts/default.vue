@@ -19,7 +19,7 @@
       class="sticky top-0 z-40 transition-all duration-300 border-b"
       :class="
         isScrolled
-          ? 'bg-surface/92 backdrop-blur-md border-outline-variant/25 shadow-xl shadow-black/25'
+          ? 'bg-surface/95 backdrop-blur-md border-outline-variant/25 shadow-xl shadow-black/25'
           : 'bg-surface/65 backdrop-blur-sm border-outline-variant/15'
       "
     >
@@ -113,29 +113,8 @@
             </span>
           </button>
 
-          <!-- Cuando el usuario está autenticado -->
-          <div
-            v-if="authStore.isAuthenticated && authStore.user"
-            class="flex items-center gap-2.5"
-          >
-            <div class="text-right hidden md:block">
-              <span class="block font-body-sm text-xs font-medium text-on-surface leading-tight">
-                {{ authStore.user.name }}
-              </span>
-              <span class="block font-label-caps text-[9px] text-primary uppercase tracking-wider">
-                {{ authStore.roles.join(', ') || 'Miembro' }}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              :disabled="authStore.isLoading"
-              @click="authStore.logout"
-              class="font-label-caps text-[10px] uppercase tracking-[0.14em] px-3.5 py-2 rounded-full border border-outline-variant/35 text-silver hover:text-on-surface hover:border-outline hover:bg-surface-container-high transition-all duration-200"
-            >
-              Salir
-            </button>
-          </div>
+          <!-- Cuando el usuario está autenticado: Menú de cuenta estilizado de una línea -->
+          <UserAccountMenu v-if="authStore.isAuthenticated && authStore.user" />
 
           <!-- Cuando es invitado: Botón Ingresar refinado -->
           <NuxtLink
@@ -182,6 +161,48 @@
               -10%
             </span>
           </NuxtLink>
+          <div v-if="authStore.isAuthenticated" class="pt-3 mt-2 border-t border-outline-variant/20 space-y-1">
+            <NuxtLink
+              to="/mi-cuenta?tab=perfil"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">person</span>
+              <span>Mi Perfil</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/mi-cuenta?tab=pedidos"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">receipt_long</span>
+              <span>Mis Pedidos</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/mi-cuenta?tab=direcciones"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">location_on</span>
+              <span>Direcciones</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/mi-cuenta?tab=tarjetas"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">credit_card</span>
+              <span>Tarjetas</span>
+            </NuxtLink>
+            <button
+              type="button"
+              class="w-full flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver-muted hover:text-error transition-colors text-left"
+              @click="isMobileMenuOpen = false; authStore.logout()"
+            >
+              <span class="material-symbols-outlined text-base">logout</span>
+              <span>Cerrar Sesión</span>
+            </button>
+          </div>
         </nav>
       </Transition>
     </header>
@@ -217,6 +238,7 @@
 
 <script setup lang="ts">
 import CartDrawer from '~/components/cart/CartDrawer.vue'
+import UserAccountMenu from '~/components/layout/UserAccountMenu.vue'
 import CoffeeSteamCanvas from '~/components/ui/CoffeeSteamCanvas.vue'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'

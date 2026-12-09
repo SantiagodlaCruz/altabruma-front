@@ -4,7 +4,7 @@
     <section id="el-cafe" class="pt-8 md:pt-14 max-w-7xl mx-auto px-6 md:px-12 relative">
       <!-- Luz ambiental dorada muy sutil -->
       <div
-        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[36rem] h-[36rem] bg-primary/8 rounded-full blur-3xl pointer-events-none -z-10"
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[36rem] h-[36rem] bg-primary/10 rounded-full blur-3xl pointer-events-none -z-10"
       />
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">

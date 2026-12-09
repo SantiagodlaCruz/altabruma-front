@@ -21,6 +21,16 @@
 
     <!-- Detalle Completo del Pedido -->
     <template v-else>
+      <div v-if="authStore.isAuthenticated">
+        <NuxtLink
+          to="/mi-cuenta?tab=pedidos"
+          class="inline-flex items-center gap-1.5 font-label-caps text-[10px] uppercase tracking-wider text-silver-muted hover:text-primary transition-colors"
+        >
+          <span class="material-symbols-outlined text-sm">west</span>
+          <span>Volver a Mis Pedidos</span>
+        </NuxtLink>
+      </div>
+
       <!-- Cabecera de Confirmación -->
       <div class="theme-card p-6 sm:p-8 relative overflow-hidden space-y-5">
         <div class="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/80 to-transparent" />
@@ -367,6 +377,10 @@
             <p class="text-xs text-silver-muted leading-relaxed">
               Este pedido está asociado a <strong class="text-on-surface">{{ authStore.user?.email }}</strong>.
             </p>
+            <NuxtLink to="/mi-cuenta?tab=pedidos" class="theme-btn-primary w-full py-3 px-5">
+              <span class="material-symbols-outlined text-base">receipt_long</span>
+              <span>Ver Mis Pedidos</span>
+            </NuxtLink>
             <NuxtLink to="/tienda" class="theme-btn-secondary w-full py-3 px-5">
               <span>Seguir explorando la tienda</span>
               <span class="material-symbols-outlined text-base">arrow_forward</span>

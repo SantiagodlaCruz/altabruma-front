@@ -282,3 +282,58 @@ export interface PostalCodeLookupResponse {
   neighborhoods: string[]
   settlements: PostalCodeSettlement[]
 }
+
+export interface CustomerOrdersSummary {
+  total_orders: number
+  pending_payment: number
+  in_progress: number
+  delivered: number
+}
+
+export interface PaginationMeta {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
+export interface CustomerOrdersResponse {
+  orders: OrderResource[]
+  meta: PaginationMeta
+  summary: CustomerOrdersSummary
+}
+
+export interface CustomerAddress {
+  id: number
+  user_id: number
+  label: string | null
+  recipient_name: string
+  recipient_phone: string
+  street: string
+  ext_number: string
+  int_number: string | null
+  neighborhood: string
+  city: string
+  municipality: string
+  state_code: string
+  state_name: string
+  postal_code: string
+  country_code: string
+  delivery_references: string | null
+  is_default_shipping: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'carnet' | 'other'
+
+export interface CustomerPaymentMethod {
+  id: number
+  gateway: string
+  card_brand: CardBrand | string | null
+  card_last_four: string | null
+  exp_month: number | null
+  exp_year: number | null
+  is_default: boolean
+  created_at?: string | null
+}

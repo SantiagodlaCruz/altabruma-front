@@ -102,7 +102,7 @@
             ? 'scale-[1.05] border-primary/80 bg-surface-container/95 shadow-[0_0_28px_rgb(var(--color-primary)/0.22)] z-40'
             : activeCallout
               ? 'opacity-60 border-outline-variant/25 bg-surface-container-low/85 shadow-lg'
-              : 'border-outline-variant/35 bg-surface-container-low/92 shadow-xl hover:border-primary/60',
+              : 'border-outline-variant/35 bg-surface-container-low/95 shadow-xl hover:border-primary/60',
         ]"
         @mouseenter="setActive(item.id)"
         @focus="setActive(item.id)"
