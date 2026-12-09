@@ -35,10 +35,37 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function register(payload: { name: string; email: string; password: string; phone?: string }) {
+  async function register(payload: {
+    name: string
+    email: string
+    password: string
+    password_confirmation: string
+    phone?: string
+  }) {
     isLoading.value = true
     try {
       const response = await api.post<AuthResponse>('/auth/register', payload)
+
+      token.value = response.token
+      user.value = response.user
+
+      return response
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function convertGuestOrder(payload: {
+    public_tracking_token: string
+    password: string
+    password_confirmation: string
+  }) {
+    isLoading.value = true
+    try {
+      const response = await api.post<AuthResponse & { order_number: string }>(
+        '/auth/convert-guest-order',
+        payload
+      )
 
       token.value = response.token
       user.value = response.user
@@ -92,6 +119,7 @@ export const useAuthStore = defineStore('auth', () => {
     isSuperAdmin,
     login,
     register,
+    convertGuestOrder,
     fetchUser,
     logout,
   }

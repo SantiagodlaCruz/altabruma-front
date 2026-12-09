@@ -33,18 +33,18 @@
           <div class="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
             <a
               href="#presentaciones"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded bg-primary text-on-primary font-label-caps text-label-caps uppercase font-semibold hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99]"
+              class="theme-btn-primary w-full sm:w-auto px-7 py-3.5"
             >
               <span>Explorar Presentaciones</span>
               <span class="material-symbols-outlined text-base">arrow_downward</span>
             </a>
 
             <NuxtLink
-              to="/login"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-surface-container-lowest border border-outline-variant/35 text-on-surface font-label-caps text-label-caps uppercase hover:bg-surface-container-high hover:border-outline transition-all duration-200"
+              to="/tienda"
+              class="theme-btn-secondary w-full sm:w-auto px-6 py-3.5"
             >
-              <span class="material-symbols-outlined text-base">person</span>
-              <span>Ingresar</span>
+              <span class="material-symbols-outlined text-base text-primary">shopping_bag</span>
+              <span>Ir a la Tienda</span>
             </NuxtLink>
           </div>
 
@@ -90,13 +90,21 @@
             </p>
           </div>
 
-          <div class="shrink-0">
+          <div class="shrink-0 flex flex-col items-stretch sm:items-end gap-3">
             <NuxtLink
               to="/login"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded bg-primary text-on-primary font-label-caps text-label-caps uppercase font-semibold hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99]"
+              class="theme-btn-primary w-full sm:w-auto px-8 py-4"
             >
               <span>Ingresar a mi Cuenta</span>
               <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </NuxtLink>
+
+            <NuxtLink
+              to="/tienda"
+              class="inline-flex items-center justify-center sm:justify-end gap-1.5 text-xs text-silver-muted hover:text-primary transition-colors"
+            >
+              <span>o comprar como invitado en la tienda</span>
+              <span class="material-symbols-outlined text-sm">arrow_forward</span>
             </NuxtLink>
           </div>
         </div>

@@ -11,24 +11,29 @@
       <div class="max-w-7xl mx-auto px-6 md:px-12 h-20 flex items-center justify-between">
         <!-- Regreso sutil a tienda -->
         <NuxtLink
-          to="/"
+          to="/tienda"
           class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors duration-200 font-label-caps text-label-caps uppercase group"
         >
           <span class="material-symbols-outlined text-base transition-transform group-hover:-translate-x-1">west</span>
-          <span>Volver a la tienda</span>
+          <span>Ir a la tienda</span>
         </NuxtLink>
 
-        <!-- Logotipo Central -->
-        <NuxtLink to="/" class="flex flex-col items-center group">
-          <span class="font-headline-md text-headline-md tracking-wider text-silver group-hover:text-primary transition-colors duration-200 uppercase leading-tight font-medium">ALTABRUMA</span>
-          <span class="font-label-caps text-[9px] tracking-[0.24em] text-silver-muted uppercase font-semibold">Café de Estricta Altura</span>
+        <!-- Logotipo Oficial Central -->
+        <NuxtLink to="/" class="inline-flex items-center justify-center group">
+          <img
+            src="/images/altabruma-logo.png"
+            alt="ALTABRUMA"
+            width="768"
+            height="546"
+            class="h-11 sm:h-12 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
+          />
         </NuxtLink>
 
         <!-- Navegación complementaria sutil -->
         <nav class="hidden md:flex items-center gap-8 font-body-sm text-body-sm text-on-surface-variant">
-          <NuxtLink to="/" class="hover:text-primary transition-colors duration-200">El Café</NuxtLink>
-          <NuxtLink to="/" class="hover:text-primary transition-colors duration-200">Origen</NuxtLink>
-          <NuxtLink to="/" class="hover:text-primary transition-colors duration-200">Contacto</NuxtLink>
+          <NuxtLink to="/" class="hover:text-primary transition-colors duration-200">Inicio</NuxtLink>
+          <NuxtLink to="/tienda" class="hover:text-primary transition-colors duration-200">Tienda</NuxtLink>
+          <NuxtLink to="/#origen" class="hover:text-primary transition-colors duration-200">Origen</NuxtLink>
         </nav>
         <div class="md:hidden w-6"></div>
       </div>

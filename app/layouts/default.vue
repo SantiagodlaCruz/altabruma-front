@@ -47,14 +47,14 @@
             class="hidden lg:flex items-center gap-8 font-label-caps text-[11px] uppercase tracking-[0.16em] text-silver-muted"
             aria-label="Navegación principal"
           >
-            <a
+            <NuxtLink
               v-for="link in leftNavLinks"
-              :key="link.href"
-              :href="link.href"
+              :key="link.to"
+              :to="link.to"
               class="relative py-1 hover:text-on-surface transition-colors duration-200 after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 after:bg-primary after:transition-all after:duration-300 hover:after:w-full"
             >
               {{ link.label }}
-            </a>
+            </NuxtLink>
           </nav>
         </div>
 
@@ -77,12 +77,12 @@
           </NuxtLink>
         </div>
 
-        <!-- Columna Derecha: Suscripción + Acceso de Cuenta -->
-        <div class="flex items-center justify-end gap-5">
+        <!-- Columna Derecha: Suscripción + Bolsa + Acceso de Cuenta -->
+        <div class="flex items-center justify-end gap-3 sm:gap-4">
           <!-- Enlace Suscripción (Desktop) -->
-          <a
-            href="#suscripcion"
-            class="hidden lg:inline-flex items-center gap-2 font-label-caps text-[11px] uppercase tracking-[0.16em] text-silver-muted hover:text-on-surface transition-colors duration-200"
+          <NuxtLink
+            to="/#suscripcion"
+            class="hidden xl:inline-flex items-center gap-2 font-label-caps text-[11px] uppercase tracking-[0.16em] text-silver-muted hover:text-on-surface transition-colors duration-200"
           >
             <span>Suscripción</span>
             <span
@@ -90,17 +90,35 @@
             >
               -10%
             </span>
-          </a>
+          </NuxtLink>
 
           <!-- Separador vertical hairline -->
-          <div class="hidden lg:block h-4 w-px bg-outline-variant/30" />
+          <div class="hidden xl:block h-4 w-px bg-outline-variant/30" />
+
+          <!-- Botón Bolsa de Compras -->
+          <button
+            type="button"
+            class="relative inline-flex items-center gap-2 px-3 py-2 rounded-full border border-outline-variant/30 bg-surface-container-low/80 hover:border-primary/50 hover:bg-surface-container-high/80 text-silver hover:text-on-surface transition-all duration-200"
+            aria-label="Abrir bolsa de compras"
+            @click="cartStore.openDrawer()"
+          >
+            <span class="material-symbols-outlined text-[17px] text-primary">shopping_bag</span>
+            <span class="hidden sm:inline font-label-caps text-[10px] uppercase tracking-[0.14em]">
+              Bolsa
+            </span>
+            <span
+              class="min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary font-label-numeric text-[10px] font-bold flex items-center justify-center"
+            >
+              {{ cartStore.itemsCount }}
+            </span>
+          </button>
 
           <!-- Cuando el usuario está autenticado -->
           <div
             v-if="authStore.isAuthenticated && authStore.user"
-            class="flex items-center gap-3"
+            class="flex items-center gap-2.5"
           >
-            <div class="text-right hidden sm:block">
+            <div class="text-right hidden md:block">
               <span class="block font-body-sm text-xs font-medium text-on-surface leading-tight">
                 {{ authStore.user.name }}
               </span>
@@ -113,7 +131,7 @@
               type="button"
               :disabled="authStore.isLoading"
               @click="authStore.logout"
-              class="font-label-caps text-[10px] uppercase tracking-[0.14em] px-4 py-2 rounded-full border border-outline-variant/35 text-silver hover:text-on-surface hover:border-outline hover:bg-surface-container-high transition-all duration-200"
+              class="font-label-caps text-[10px] uppercase tracking-[0.14em] px-3.5 py-2 rounded-full border border-outline-variant/35 text-silver hover:text-on-surface hover:border-outline hover:bg-surface-container-high transition-all duration-200"
             >
               Salir
             </button>
@@ -123,10 +141,10 @@
           <NuxtLink
             v-else
             to="/login"
-            class="inline-flex items-center gap-2 font-label-caps text-[10.5px] uppercase tracking-[0.16em] py-2 px-4 sm:px-5 rounded-full border border-primary/50 text-primary hover:bg-primary hover:text-on-primary transition-all duration-200 font-semibold"
+            class="inline-flex items-center gap-1.5 font-label-caps text-[10.5px] uppercase tracking-[0.16em] py-2 px-3.5 sm:px-4 rounded-full border border-primary/50 text-primary hover:bg-primary hover:text-on-primary transition-all duration-200 font-semibold"
           >
             <span class="material-symbols-outlined text-[15px]">person</span>
-            <span>Ingresar</span>
+            <span class="hidden sm:inline">Ingresar</span>
           </NuxtLink>
         </div>
       </div>
@@ -145,17 +163,17 @@
           class="lg:hidden border-t border-outline-variant/20 bg-surface-container-low/95 backdrop-blur-md px-6 py-5 space-y-3"
           aria-label="Navegación móvil"
         >
-          <a
+          <NuxtLink
             v-for="link in leftNavLinks"
-            :key="`mob-${link.href}`"
-            :href="link.href"
+            :key="`mob-${link.to}`"
+            :to="link.to"
             class="block py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
             @click="isMobileMenuOpen = false"
           >
             {{ link.label }}
-          </a>
-          <a
-            href="#suscripcion"
+          </NuxtLink>
+          <NuxtLink
+            to="/#suscripcion"
             class="flex items-center justify-between py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
             @click="isMobileMenuOpen = false"
           >
@@ -163,7 +181,7 @@
             <span class="text-[9px] px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/35 font-semibold">
               -10%
             </span>
-          </a>
+          </NuxtLink>
         </nav>
       </Transition>
     </header>
@@ -183,7 +201,7 @@
           </p>
         </div>
         <div class="flex items-center gap-6 font-label-caps text-[10px] tracking-wider uppercase text-outline">
-          <a class="hover:text-primary transition-colors duration-150" href="#">Sello Estricta Altura</a>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/tienda">Tienda</NuxtLink>
           <span class="text-outline-variant">&bull;</span>
           <a class="hover:text-primary transition-colors duration-150" href="#">Privacidad &amp; Términos</a>
           <span class="text-outline-variant">&bull;</span>
@@ -191,22 +209,28 @@
         </div>
       </div>
     </footer>
+
+    <!-- Cart Drawer Lateral -->
+    <CartDrawer />
   </div>
 </template>
 
 <script setup lang="ts">
+import CartDrawer from '~/components/cart/CartDrawer.vue'
 import CoffeeSteamCanvas from '~/components/ui/CoffeeSteamCanvas.vue'
 import { useAuthStore } from '~/stores/auth'
+import { useCartStore } from '~/stores/cart'
 
 const authStore = useAuthStore()
+const cartStore = useCartStore()
 
 const isScrolled = ref(false)
 const isMobileMenuOpen = ref(false)
 
 const leftNavLinks = [
-  { label: 'El Café', href: '#el-cafe' },
-  { label: 'Presentaciones', href: '#presentaciones' },
-  { label: 'Origen', href: '#origen' },
+  { label: 'Inicio', to: '/' },
+  { label: 'Tienda', to: '/tienda' },
+  { label: 'Origen', to: '/#origen' },
 ]
 
 function handleScroll() {

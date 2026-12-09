@@ -14,7 +14,7 @@
   }
 
   .theme-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label-caps text-label-caps uppercase font-semibold rounded hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed select-none;
+    @apply inline-flex items-center justify-center gap-2 bg-gradient-to-b from-brand-gold to-brand-gold-dark border border-brand-gold-light/30 text-on-primary font-label-caps text-label-caps uppercase font-semibold rounded hover:from-brand-gold-light hover:to-brand-gold transition-all duration-200 shadow-md shadow-black/30 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed select-none;
   }
 
   .theme-btn-secondary {

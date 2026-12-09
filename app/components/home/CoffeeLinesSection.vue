@@ -125,7 +125,7 @@
             </div>
 
             <NuxtLink
-              to="/login"
+              to="/tienda"
               class="inline-flex items-center gap-1.5 font-label-caps text-[10px] uppercase tracking-wider transition-colors duration-200"
               :class="
                 line.featured

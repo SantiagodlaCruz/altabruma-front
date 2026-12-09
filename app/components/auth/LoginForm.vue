@@ -32,7 +32,7 @@
         <div class="rounded p-3.5 bg-error-container/30 border border-error/40 text-error text-xs flex items-start gap-2.5">
           <span class="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
           <div class="flex-1">{{ generalError }}</div>
-          <button @click="generalError = null" class="text-error/70 hover:text-error text-sm">&times;</button>
+          <button type="button" class="text-error/70 hover:text-error text-sm" @click="generalError = null">&times;</button>
         </div>
       </div>
 
@@ -49,76 +49,69 @@
       >
         <button
           type="button"
-          @click="switchTab('login')"
           class="py-2 text-label-caps font-label-caps rounded transition-all duration-150 uppercase"
           :class="[
             activeTab === 'login'
               ? 'text-primary bg-surface-container-high shadow-sm font-semibold'
               : 'text-on-surface-variant hover:text-on-surface',
           ]"
+          @click="switchTab('login')"
         >
           Iniciar Sesión
         </button>
         <button
           type="button"
-          @click="switchTab('register')"
           class="py-2 text-label-caps font-label-caps rounded transition-all duration-150 uppercase"
           :class="[
             activeTab === 'register'
               ? 'text-primary bg-surface-container-high shadow-sm font-semibold'
               : 'text-on-surface-variant hover:text-on-surface',
           ]"
+          @click="switchTab('register')"
         >
           Crear Cuenta
         </button>
       </div>
 
       <!-- FORMULARIO 1: INICIAR SESIÓN -->
-      <form
+      <VeeForm
         v-if="activeTab === 'login'"
+        key="login-form"
+        :validation-schema="loginSchema"
         class="space-y-5"
         @submit="onLoginSubmit"
-        novalidate
       >
-        <!-- Campo Correo -->
+        <!-- Correo Electrónico -->
         <div class="space-y-1.5">
           <label
             class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
-            for="email"
+            for="login-email"
           >
-            Correo Electrónico
+            Correo Electrónico <span class="text-primary">*</span>
           </label>
-          <div class="relative">
+          <VeeField v-slot="{ field, errorMessage }" name="email">
             <input
-              id="email"
+              id="login-email"
+              v-bind="field"
               type="email"
-              name="email"
-              v-model="loginValues.email"
-              @blur="validateLoginField('email')"
+              autocomplete="email"
               placeholder="nombre@ejemplo.com"
               :disabled="authStore.isLoading"
-              class="w-full bg-surface-container-lowest border rounded px-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200"
-              :class="[
-                loginErrors.email
-                  ? 'border-error focus:border-error focus:ring-error'
-                  : 'border-outline-variant/35',
-              ]"
+              class="theme-input"
+              :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
             />
-          </div>
-          <p v-if="loginErrors.email" class="text-[11px] text-error flex items-center gap-1 pt-0.5">
-            <span>&bull;</span>
-            <span>{{ loginErrors.email }}</span>
-          </p>
+          </VeeField>
+          <VeeErrorMessage name="email" class="block text-[11px] text-error pt-0.5" />
         </div>
 
-        <!-- Campo Contraseña -->
+        <!-- Contraseña -->
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <label
               class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
-              for="password"
+              for="login-password"
             >
-              Contraseña
+              Contraseña <span class="text-primary">*</span>
             </label>
             <NuxtLink
               to="/recuperar-clave"
@@ -127,130 +120,208 @@
               ¿Olvidaste tu contraseña?
             </NuxtLink>
           </div>
-          <div class="relative">
-            <input
-              id="password"
-              :type="showPassword ? 'text' : 'password'"
-              name="password"
-              v-model="loginValues.password"
-              @blur="validateLoginField('password')"
-              placeholder="••••••••••••"
-              :disabled="authStore.isLoading"
-              class="w-full bg-surface-container-lowest border rounded px-4 py-3 pr-11 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200"
-              :class="[
-                loginErrors.password
-                  ? 'border-error focus:border-error focus:ring-error'
-                  : 'border-outline-variant/35',
-              ]"
-            />
-            <button
-              type="button"
-              @click="showPassword = !showPassword"
-              class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-outline hover:text-primary transition-colors focus:outline-none"
-              tabindex="-1"
-            >
-              <span class="material-symbols-outlined text-lg">
-                {{ showPassword ? 'visibility_off' : 'visibility' }}
-              </span>
-            </button>
-          </div>
-          <p v-if="loginErrors.password" class="text-[11px] text-error flex items-center gap-1 pt-0.5">
-            <span>&bull;</span>
-            <span>{{ loginErrors.password }}</span>
-          </p>
+          <VeeField v-slot="{ field, errorMessage }" name="password">
+            <div class="relative">
+              <input
+                id="login-password"
+                v-bind="field"
+                :type="showLoginPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="••••••••••••"
+                :disabled="authStore.isLoading"
+                class="theme-input pr-11"
+                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+              />
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-outline hover:text-primary transition-colors focus:outline-none"
+                :aria-label="showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
+                @click="showLoginPassword = !showLoginPassword"
+              >
+                <span class="material-symbols-outlined text-lg">
+                  {{ showLoginPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </VeeField>
+          <VeeErrorMessage name="password" class="block text-[11px] text-error pt-0.5" />
         </div>
 
-        <!-- Botón Principal Dorado Altabruma -->
         <button
           type="submit"
           :disabled="authStore.isLoading"
-          class="w-full bg-primary text-on-primary font-label-caps text-label-caps uppercase py-3.5 px-6 rounded font-semibold hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99] flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed select-none"
+          class="theme-btn-primary w-full py-3.5 px-6 mt-2"
         >
           <span>{{ authStore.isLoading ? 'Verificando...' : 'Acceder a mi cuenta' }}</span>
           <span class="material-symbols-outlined text-base">arrow_forward</span>
         </button>
-      </form>
+      </VeeForm>
 
       <!-- FORMULARIO 2: CREAR CUENTA DE MIEMBRO -->
-      <form
+      <VeeForm
         v-else
+        key="register-form"
+        :validation-schema="registerSchema"
         class="space-y-4"
         @submit="onRegisterSubmit"
-        novalidate
       >
-        <!-- Nombre -->
-        <div class="space-y-1">
-          <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="reg-name">
-            Nombre Completo
+        <!-- Nombre Completo -->
+        <div class="space-y-1.5">
+          <label
+            class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
+            for="reg-name"
+          >
+            Nombre Completo <span class="text-primary">*</span>
           </label>
-          <input
-            id="reg-name"
-            type="text"
-            v-model="registerValues.name"
-            placeholder="Santiago De La Cruz"
-            :disabled="authStore.isLoading"
-            class="w-full bg-surface-container-lowest border rounded px-4 py-2.5 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200 border-outline-variant/35"
-          />
-          <p v-if="registerErrors.name" class="text-[11px] text-error pt-0.5">&bull; {{ registerErrors.name }}</p>
+          <VeeField v-slot="{ field, errorMessage }" name="name">
+            <input
+              id="reg-name"
+              v-bind="field"
+              type="text"
+              autocomplete="name"
+              placeholder="Santiago De La Cruz"
+              :disabled="authStore.isLoading"
+              class="theme-input"
+              :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+            />
+          </VeeField>
+          <VeeErrorMessage name="name" class="block text-[11px] text-error pt-0.5" />
         </div>
 
         <!-- Correo Electrónico -->
-        <div class="space-y-1">
-          <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="reg-email">
-            Correo Electrónico
+        <div class="space-y-1.5">
+          <label
+            class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
+            for="reg-email"
+          >
+            Correo Electrónico <span class="text-primary">*</span>
           </label>
-          <input
-            id="reg-email"
-            type="email"
-            v-model="registerValues.email"
-            placeholder="nombre@ejemplo.com"
-            :disabled="authStore.isLoading"
-            class="w-full bg-surface-container-lowest border rounded px-4 py-2.5 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200 border-outline-variant/35"
-          />
-          <p v-if="registerErrors.email" class="text-[11px] text-error pt-0.5">&bull; {{ registerErrors.email }}</p>
+          <VeeField v-slot="{ field, errorMessage }" name="email">
+            <input
+              id="reg-email"
+              v-bind="field"
+              type="email"
+              autocomplete="email"
+              placeholder="nombre@ejemplo.com"
+              :disabled="authStore.isLoading"
+              class="theme-input"
+              :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+            />
+          </VeeField>
+          <VeeErrorMessage name="email" class="block text-[11px] text-error pt-0.5" />
         </div>
 
-        <!-- Teléfono (opcional) -->
-        <div class="space-y-1">
-          <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="reg-phone">
-            Teléfono Móvil (Opcional)
+        <!-- Teléfono Móvil (Opcional, solo 10 dígitos numéricos) -->
+        <div class="space-y-1.5">
+          <label
+            class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
+            for="reg-phone"
+          >
+            Teléfono Móvil (Opcional, 10 dígitos)
           </label>
-          <input
-            id="reg-phone"
-            type="tel"
-            v-model="registerValues.phone"
-            placeholder="5512345678"
-            :disabled="authStore.isLoading"
-            class="w-full bg-surface-container-lowest border rounded px-4 py-2.5 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200 border-outline-variant/35"
-          />
+          <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="phone">
+            <input
+              id="reg-phone"
+              :name="field.name"
+              :value="field.value ?? ''"
+              type="tel"
+              inputmode="numeric"
+              maxlength="10"
+              autocomplete="tel"
+              placeholder="5512345678"
+              :disabled="authStore.isLoading"
+              class="theme-input"
+              :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+              @keydown="blockNonDigitKeys"
+              @input="sanitizeDigits($event, handleChange, 10)"
+              @blur="handleBlur"
+            />
+          </VeeField>
+          <VeeErrorMessage name="phone" class="block text-[11px] text-error pt-0.5" />
         </div>
 
         <!-- Contraseña -->
-        <div class="space-y-1">
-          <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="reg-password">
-            Contraseña
+        <div class="space-y-1.5">
+          <label
+            class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
+            for="reg-password"
+          >
+            Contraseña <span class="text-primary">*</span>
           </label>
-          <input
-            id="reg-password"
-            type="password"
-            v-model="registerValues.password"
-            placeholder="Mínimo 8 caracteres"
-            :disabled="authStore.isLoading"
-            class="w-full bg-surface-container-lowest border rounded px-4 py-2.5 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200 border-outline-variant/35"
-          />
-          <p v-if="registerErrors.password" class="text-[11px] text-error pt-0.5">&bull; {{ registerErrors.password }}</p>
+          <VeeField v-slot="{ field, errorMessage }" name="password">
+            <div class="relative">
+              <input
+                id="reg-password"
+                v-bind="field"
+                :type="showRegisterPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres (letras y números)"
+                :disabled="authStore.isLoading"
+                class="theme-input pr-11"
+                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+              />
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-outline hover:text-primary transition-colors focus:outline-none"
+                :aria-label="showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
+                @click="showRegisterPassword = !showRegisterPassword"
+              >
+                <span class="material-symbols-outlined text-lg">
+                  {{ showRegisterPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </VeeField>
+          <VeeErrorMessage name="password" class="block text-[11px] text-error pt-0.5" />
         </div>
 
-        <!-- Botón Registrar -->
+        <!-- Confirmar Contraseña -->
+        <div class="space-y-1.5">
+          <label
+            class="block font-label-caps text-label-caps text-outline uppercase tracking-wider"
+            for="reg-password-confirmation"
+          >
+            Confirmar Contraseña <span class="text-primary">*</span>
+          </label>
+          <VeeField v-slot="{ field, errorMessage }" name="password_confirmation">
+            <div class="relative">
+              <input
+                id="reg-password-confirmation"
+                v-bind="field"
+                :type="showRegisterConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                placeholder="Repite tu contraseña"
+                :disabled="authStore.isLoading"
+                class="theme-input pr-11"
+                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+              />
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-outline hover:text-primary transition-colors focus:outline-none"
+                :aria-label="showRegisterConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
+                @click="showRegisterConfirmPassword = !showRegisterConfirmPassword"
+              >
+                <span class="material-symbols-outlined text-lg">
+                  {{ showRegisterConfirmPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </VeeField>
+          <VeeErrorMessage name="password_confirmation" class="block text-[11px] text-error pt-0.5" />
+        </div>
+
         <button
           type="submit"
           :disabled="authStore.isLoading"
-          class="w-full bg-primary text-on-primary font-label-caps text-label-caps uppercase py-3.5 px-6 rounded font-semibold hover:bg-primary-hover transition-all duration-200 shadow-sm active:scale-[0.99] flex items-center justify-center gap-2 mt-2 disabled:opacity-50 select-none"
+          class="theme-btn-primary w-full py-3.5 px-6 mt-2"
         >
           <span>{{ authStore.isLoading ? 'Creando membresía...' : 'Completar Registro' }}</span>
           <span class="material-symbols-outlined text-base">arrow_forward</span>
         </button>
-      </form>
+      </VeeForm>
 
       <!-- Separador de hairline -->
       <div class="relative my-7 flex items-center justify-center">
@@ -303,6 +374,27 @@
           <span class="font-label-caps text-[11px] font-medium tracking-wider uppercase">Google</span>
         </button>
       </div>
+
+      <!-- Opción explícita: Comprar o Continuar como Invitado -->
+      <div class="pt-6 mt-6 border-t border-outline-variant/20 space-y-2.5 text-center">
+        <NuxtLink
+          :to="guestContinueRoute"
+          class="theme-btn-secondary w-full py-3 px-5 hover:border-primary/60 hover:text-primary"
+        >
+          <span class="material-symbols-outlined text-base text-primary">shopping_bag</span>
+          <span>
+            {{
+              cartStore.itemsCount > 0
+                ? `Continuar como invitado (${cartStore.itemsCount} en tu bolsa)`
+                : 'Continuar como invitado'
+            }}
+          </span>
+          <span class="material-symbols-outlined text-base">arrow_forward</span>
+        </NuxtLink>
+        <p class="font-body-sm text-[11px] text-outline leading-relaxed">
+          Compra sin crear cuenta previa; al finalizar podrás guardar tu pedido si lo deseas.
+        </p>
+      </div>
     </div>
 
     <!-- Distintivo Inferior Sutil: Edición Única SHB -->
@@ -317,165 +409,81 @@
 </template>
 
 <script setup lang="ts">
-import { z } from 'zod'
+import {
+  ErrorMessage as VeeErrorMessage,
+  Field as VeeField,
+  Form as VeeForm,
+} from 'vee-validate'
 import AltabrumaLogo from '~/components/ui/AltabrumaLogo.vue'
+import { loginSchema, registerSchema } from '~/schemas/auth'
 import { useAuthStore } from '~/stores/auth'
+import { useCartStore } from '~/stores/cart'
+import { applyLaravelErrors, blockNonDigitKeys, sanitizeDigits } from '~/utils/formErrors'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const cartStore = useCartStore()
 
 const activeTab = ref<'login' | 'register'>('login')
-const showPassword = ref(false)
+const showLoginPassword = ref(false)
+const showRegisterPassword = ref(false)
+const showRegisterConfirmPassword = ref(false)
 const generalError = ref<string | null>(null)
 const successMessage = ref<string | null>(null)
 
-// ---------------- LOGIN STATE & VALIDATION ----------------
-const loginValues = reactive({
-  email: '',
-  password: '',
-})
+const guestContinueRoute = computed(() =>
+  cartStore.itemsCount > 0 ? '/checkout' : '/tienda'
+)
 
-const loginErrors = reactive<Record<string, string>>({})
-
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'El correo electrónico es requerido.')
-    .email('Ingresa un correo electrónico válido (ej. tu@correo.com).')
-    .trim(),
-  password: z
-    .string()
-    .min(8, 'La contraseña debe contener al menos 8 caracteres.'),
-})
-
-function validateLoginField(field: 'email' | 'password') {
-  const result = loginSchema.safeParse(loginValues)
-  if (!result.success) {
-    const issue = result.error.issues.find((i) => i.path[0] === field)
-    loginErrors[field] = issue ? issue.message : ''
-  } else {
-    loginErrors[field] = ''
-  }
-}
-
-async function onLoginSubmit(e: Event) {
-  e.preventDefault()
-  generalError.value = null
-  successMessage.value = null
-  loginErrors.email = ''
-  loginErrors.password = ''
-
-  const validation = loginSchema.safeParse(loginValues)
-  if (!validation.success) {
-    for (const issue of validation.error.issues) {
-      const field = issue.path[0] as string
-      if (!loginErrors[field]) {
-        loginErrors[field] = issue.message
-      }
-    }
-    return
-  }
-
-  try {
-    const response = await authStore.login({
-      email: loginValues.email,
-      password: loginValues.password,
-    })
-
-    successMessage.value = response.message || 'Sesión iniciada correctamente.'
-    const redirectPath = (route.query.redirect as string) || '/'
-    setTimeout(() => {
-      router.push(redirectPath)
-    }, 500)
-  } catch (err: any) {
-    handleApiError(err, loginErrors)
-  }
-}
-
-// ---------------- REGISTER STATE & VALIDATION ----------------
-const registerValues = reactive({
-  name: '',
-  email: '',
-  phone: '',
-  password: '',
-})
-
-const registerErrors = reactive<Record<string, string>>({})
-
-const registerSchema = z.object({
-  name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres.'),
-  email: z.string().email('Ingresa un correo electrónico válido.'),
-  phone: z.string().optional(),
-  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
-})
-
-async function onRegisterSubmit(e: Event) {
-  e.preventDefault()
-  generalError.value = null
-  successMessage.value = null
-  Object.keys(registerErrors).forEach((k) => delete registerErrors[k])
-
-  const validation = registerSchema.safeParse(registerValues)
-  if (!validation.success) {
-    for (const issue of validation.error.issues) {
-      const field = issue.path[0] as string
-      if (!registerErrors[field]) {
-        registerErrors[field] = issue.message
-      }
-    }
-    return
-  }
-
-  try {
-    const response = await authStore.register({
-      name: registerValues.name,
-      email: registerValues.email,
-      phone: registerValues.phone || undefined,
-      password: registerValues.password,
-    })
-
-    successMessage.value = response.message || 'Cuenta creada exitosamente.'
-    setTimeout(() => {
-      router.push('/')
-    }, 600)
-  } catch (err: any) {
-    handleApiError(err, registerErrors)
-  }
-}
-
-// Helper para alternar pestaña
 function switchTab(tab: 'login' | 'register') {
   activeTab.value = tab
   generalError.value = null
   successMessage.value = null
 }
 
-// Mapeo unificado de errores HTTP de Laravel API
-function handleApiError(err: any, fieldErrorsTarget: Record<string, string>) {
-  const status = err.response?.status || err.statusCode
+async function onLoginSubmit(values: any, { setErrors }: any) {
+  generalError.value = null
+  successMessage.value = null
 
-  if (status === 422 && err.data?.errors) {
-    for (const [field, messages] of Object.entries(err.data.errors)) {
-      if (Array.isArray(messages) && messages.length > 0) {
-        fieldErrorsTarget[field] = messages[0] as string
-      }
-    }
-    if (err.data?.message && !fieldErrorsTarget.email && !fieldErrorsTarget.password) {
-      generalError.value = err.data.message
-    }
-  } else if (status === 403) {
-    generalError.value =
-      err.data?.message || 'Tu cuenta está inactiva. Comunícate con atención a clientes.'
-  } else if (status === 401) {
-    generalError.value =
-      err.data?.message || 'Las credenciales proporcionadas son incorrectas.'
-  } else if (!err.response && !err.status && !err.statusCode) {
-    generalError.value =
-      'No se pudo conectar con el servidor de Altabruma. Asegúrate de que el backend esté en ejecución.'
-  } else {
-    generalError.value =
-      err.data?.message || 'Ocurrió un error inesperado al procesar la solicitud.'
+  try {
+    const response = await authStore.login({
+      email: values.email,
+      password: values.password,
+    })
+
+    await cartStore.fetchCart()
+    successMessage.value = response.message || 'Sesión iniciada correctamente.'
+    const redirectPath = (route.query.redirect as string) || '/'
+    setTimeout(() => {
+      router.push(redirectPath)
+    }, 500)
+  } catch (err: any) {
+    generalError.value = applyLaravelErrors(err, setErrors)
+  }
+}
+
+async function onRegisterSubmit(values: any, { setErrors }: any) {
+  generalError.value = null
+  successMessage.value = null
+
+  try {
+    const response = await authStore.register({
+      name: values.name,
+      email: values.email,
+      phone: values.phone || undefined,
+      password: values.password,
+      password_confirmation: values.password_confirmation,
+    })
+
+    await cartStore.fetchCart()
+    successMessage.value = response.message || 'Cuenta creada exitosamente.'
+    const redirectPath = (route.query.redirect as string) || '/'
+    setTimeout(() => {
+      router.push(redirectPath)
+    }, 600)
+  } catch (err: any) {
+    generalError.value = applyLaravelErrors(err, setErrors)
   }
 }
 </script>
