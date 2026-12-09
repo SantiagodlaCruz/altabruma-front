@@ -44,6 +44,7 @@ export const MEXICAN_STATES = [
 export const MEXICAN_STATE_CODES = MEXICAN_STATES.map((s) => s.code)
 
 const STREET_REGEX = /^[A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü\s.,#/-]+$/
+const CITY_REGEX = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'.,-]+$/
 const NUMBER_ALPHANUM_REGEX = /^[A-Za-z0-9\s/-]+$/
 const POSTAL_CODE_REGEX = /^\d{5}$/
 const COUPON_REGEX = /^[A-Za-z0-9_-]+$/
@@ -140,7 +141,7 @@ export function createCheckoutSchema(isGuest: boolean) {
           .required('La ciudad o municipio es requerido.')
           .min(2, 'Ingresa la ciudad o municipio.')
           .max(100, 'Máximo 100 caracteres.')
-          .matches(NAME_REGEX, 'Ingresa una ciudad o municipio válido (solo letras).'),
+          .matches(CITY_REGEX, 'Ingresa una ciudad o municipio válido (solo letras).'),
         state_code: yup
           .string()
           .trim()

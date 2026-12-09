@@ -230,6 +230,156 @@
               <VeeErrorMessage name="shipping_address.recipient_phone" class="block text-[11px] text-error pt-0.5" />
             </div>
 
+            <!-- Código Postal (5 dígitos numéricos con autorrelleno SEPOMEX) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="postal_code">
+                  Código Postal (5 dígitos) <span class="text-primary">*</span>
+                </label>
+                <span v-if="postalLookupStatus === 'loading'" class="text-[11px] text-primary animate-pulse">
+                  Buscando...
+                </span>
+              </div>
+              <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="shipping_address.postal_code">
+                <input
+                  id="postal_code"
+                  :name="field.name"
+                  :value="field.value ?? ''"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="29000"
+                  :disabled="isSubmitting"
+                  class="theme-input"
+                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+                  @keydown="blockNonDigitKeys"
+                  @input="onPostalCodeInput($event, handleChange, setFieldValue)"
+                  @blur="handleBlur"
+                />
+              </VeeField>
+              <VeeErrorMessage name="shipping_address.postal_code" class="block text-[11px] text-error pt-0.5" />
+              <p
+                v-if="postalLookupStatus === 'found' && postalLookupHint"
+                class="text-[11px] text-primary pt-0.5"
+              >
+                &check; {{ postalLookupHint }}
+              </p>
+              <p
+                v-else-if="postalLookupStatus === 'not_found' && postalLookupHint"
+                class="text-[11px] text-silver-muted pt-0.5"
+              >
+                {{ postalLookupHint }}
+              </p>
+            </div>
+
+            <!-- Estado -->
+            <div class="space-y-1.5">
+              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="state_code">
+                Estado <span class="text-primary">*</span>
+              </label>
+              <VeeField v-slot="{ field, errorMessage }" name="shipping_address.state_code">
+                <div class="relative">
+                  <select
+                    id="state_code"
+                    v-bind="field"
+                    :disabled="isSubmitting"
+                    class="theme-input pr-10 appearance-none"
+                    :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+                  >
+                    <option value="" disabled>Selecciona un estado</option>
+                    <option v-for="st in MEXICAN_STATES" :key="st.code" :value="st.code">
+                      {{ st.name }}
+                    </option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined text-lg text-outline pointer-events-none absolute inset-y-0 right-3 flex items-center"
+                  >
+                    expand_more
+                  </span>
+                </div>
+              </VeeField>
+              <VeeErrorMessage name="shipping_address.state_code" class="block text-[11px] text-error pt-0.5" />
+            </div>
+
+            <!-- Ciudad / Municipio -->
+            <div class="space-y-1.5">
+              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="city">
+                Ciudad / Municipio <span class="text-primary">*</span>
+              </label>
+              <VeeField v-slot="{ field, errorMessage }" name="shipping_address.city">
+                <input
+                  id="city"
+                  v-bind="field"
+                  type="text"
+                  placeholder="Tuxtla Gutiérrez"
+                  :disabled="isSubmitting"
+                  class="theme-input"
+                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+                />
+              </VeeField>
+              <VeeErrorMessage name="shipping_address.city" class="block text-[11px] text-error pt-0.5" />
+            </div>
+
+            <!-- Colonia (Selector inteligente SEPOMEX o entrada manual) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="neighborhood">
+                  Colonia <span class="text-primary">*</span>
+                </label>
+                <button
+                  v-if="neighborhoodOptions.length > 1 && useManualNeighborhood"
+                  type="button"
+                  class="text-[11px] text-primary hover:underline"
+                  @click="switchToSuggestedNeighborhoods(setFieldValue)"
+                >
+                  Ver lista sugerida
+                </button>
+              </div>
+              <VeeField
+                v-if="neighborhoodOptions.length > 1 && !useManualNeighborhood"
+                v-slot="{ field, errorMessage, handleChange, handleBlur }"
+                name="shipping_address.neighborhood"
+              >
+                <div class="relative">
+                  <select
+                    id="neighborhood"
+                    :name="field.name"
+                    :value="field.value ?? ''"
+                    :disabled="isSubmitting"
+                    class="theme-input pr-10 appearance-none"
+                    :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+                    @change="onNeighborhoodSelectChange($event, handleChange, setFieldValue)"
+                    @blur="handleBlur"
+                  >
+                    <option value="" disabled>
+                      Selecciona una colonia ({{ neighborhoodOptions.length }})
+                    </option>
+                    <option v-for="col in neighborhoodOptions" :key="col" :value="col">
+                      {{ col }}
+                    </option>
+                    <option value="__MANUAL__">Otra colonia (escribir manualmente)</option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined text-lg text-outline pointer-events-none absolute inset-y-0 right-3 flex items-center"
+                  >
+                    expand_more
+                  </span>
+                </div>
+              </VeeField>
+              <VeeField v-else v-slot="{ field, errorMessage }" name="shipping_address.neighborhood">
+                <input
+                  id="neighborhood"
+                  v-bind="field"
+                  type="text"
+                  placeholder="Centro"
+                  :disabled="isSubmitting"
+                  class="theme-input"
+                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
+                />
+              </VeeField>
+              <VeeErrorMessage name="shipping_address.neighborhood" class="block text-[11px] text-error pt-0.5" />
+            </div>
+
             <!-- Calle -->
             <div class="sm:col-span-2 space-y-1.5">
               <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="street">
@@ -285,98 +435,6 @@
                 />
               </VeeField>
               <VeeErrorMessage name="shipping_address.int_number" class="block text-[11px] text-error pt-0.5" />
-            </div>
-
-            <!-- Colonia -->
-            <div class="space-y-1.5">
-              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="neighborhood">
-                Colonia <span class="text-primary">*</span>
-              </label>
-              <VeeField v-slot="{ field, errorMessage }" name="shipping_address.neighborhood">
-                <input
-                  id="neighborhood"
-                  v-bind="field"
-                  type="text"
-                  placeholder="Centro"
-                  :disabled="isSubmitting"
-                  class="theme-input"
-                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                />
-              </VeeField>
-              <VeeErrorMessage name="shipping_address.neighborhood" class="block text-[11px] text-error pt-0.5" />
-            </div>
-
-            <!-- Código Postal (5 dígitos numéricos) -->
-            <div class="space-y-1.5">
-              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="postal_code">
-                Código Postal (5 dígitos) <span class="text-primary">*</span>
-              </label>
-              <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="shipping_address.postal_code">
-                <input
-                  id="postal_code"
-                  :name="field.name"
-                  :value="field.value ?? ''"
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="5"
-                  placeholder="29000"
-                  :disabled="isSubmitting"
-                  class="theme-input"
-                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                  @keydown="blockNonDigitKeys"
-                  @input="sanitizeDigits($event, handleChange, 5)"
-                  @blur="handleBlur"
-                />
-              </VeeField>
-              <VeeErrorMessage name="shipping_address.postal_code" class="block text-[11px] text-error pt-0.5" />
-            </div>
-
-            <!-- Ciudad / Municipio -->
-            <div class="space-y-1.5">
-              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="city">
-                Ciudad / Municipio <span class="text-primary">*</span>
-              </label>
-              <VeeField v-slot="{ field, errorMessage }" name="shipping_address.city">
-                <input
-                  id="city"
-                  v-bind="field"
-                  type="text"
-                  placeholder="Tuxtla Gutiérrez"
-                  :disabled="isSubmitting"
-                  class="theme-input"
-                  :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                />
-              </VeeField>
-              <VeeErrorMessage name="shipping_address.city" class="block text-[11px] text-error pt-0.5" />
-            </div>
-
-            <!-- Estado -->
-            <div class="space-y-1.5">
-              <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="state_code">
-                Estado <span class="text-primary">*</span>
-              </label>
-              <VeeField v-slot="{ field, errorMessage }" name="shipping_address.state_code">
-                <div class="relative">
-                  <select
-                    id="state_code"
-                    v-bind="field"
-                    :disabled="isSubmitting"
-                    class="theme-input pr-10 appearance-none"
-                    :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                  >
-                    <option value="" disabled>Selecciona un estado</option>
-                    <option v-for="st in MEXICAN_STATES" :key="st.code" :value="st.code">
-                      {{ st.name }}
-                    </option>
-                  </select>
-                  <span
-                    class="material-symbols-outlined text-lg text-outline pointer-events-none absolute inset-y-0 right-3 flex items-center"
-                  >
-                    expand_more
-                  </span>
-                </div>
-              </VeeField>
-              <VeeErrorMessage name="shipping_address.state_code" class="block text-[11px] text-error pt-0.5" />
             </div>
 
             <!-- Referencias -->
@@ -543,6 +601,7 @@ import type {
   PlaceOrderPaymentInfo,
   PlaceOrderPayload,
   PlaceOrderResponse,
+  PostalCodeLookupResponse,
 } from '~/types/shop'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
@@ -560,6 +619,13 @@ const cartStore = useCartStore()
 const isSubmitting = ref(false)
 const generalError = ref<string | null>(null)
 const paymentMethodType = ref<PaymentMethodType>('spei_transfer')
+
+const postalLookupStatus = ref<'idle' | 'loading' | 'found' | 'not_found'>('idle')
+const postalLookupHint = ref<string | null>(null)
+const neighborhoodOptions = ref<string[]>([])
+const useManualNeighborhood = ref(false)
+const lastLookedUpPostalCode = ref('')
+let lookupRequestId = 0
 
 const lastOrderPayment = useState<PlaceOrderPaymentInfo | null>('last_order_payment', () => null)
 
@@ -626,6 +692,95 @@ function copyContactToRecipient(
 
   setFieldValue('shipping_address.recipient_name', values.guest_name || '')
   setFieldValue('shipping_address.recipient_phone', values.guest_phone || '')
+}
+
+function onPostalCodeInput(
+  event: Event,
+  handleChange: (value: string) => void,
+  setFieldValue: (field: any, value: any) => void
+) {
+  sanitizeDigits(event, handleChange, 5)
+  const digits = ((event.target as HTMLInputElement | null)?.value ?? '').replace(/\D+/g, '').slice(0, 5)
+
+  if (digits.length < 5) {
+    lookupRequestId++
+    postalLookupStatus.value = 'idle'
+    postalLookupHint.value = null
+    neighborhoodOptions.value = []
+    useManualNeighborhood.value = false
+    lastLookedUpPostalCode.value = ''
+    return
+  }
+
+  if (digits !== lastLookedUpPostalCode.value) {
+    void lookupPostalCode(digits, setFieldValue)
+  }
+}
+
+async function lookupPostalCode(
+  postalCode: string,
+  setFieldValue: (field: any, value: any) => void
+) {
+  const currentRequestId = ++lookupRequestId
+  lastLookedUpPostalCode.value = postalCode
+  postalLookupStatus.value = 'loading'
+  postalLookupHint.value = null
+
+  try {
+    const data = await api.get<PostalCodeLookupResponse>(`/catalog/postal-codes/${postalCode}`)
+
+    if (currentRequestId !== lookupRequestId) {
+      return
+    }
+
+    const cityOrMunicipality = data.city || data.municipality || ''
+    setFieldValue('shipping_address.state_code', data.state_code)
+    setFieldValue('shipping_address.city', cityOrMunicipality)
+
+    neighborhoodOptions.value = data.neighborhoods || []
+    useManualNeighborhood.value = false
+
+    if (neighborhoodOptions.value.length === 1) {
+      setFieldValue('shipping_address.neighborhood', neighborhoodOptions.value[0])
+    } else if (neighborhoodOptions.value.length > 1) {
+      setFieldValue('shipping_address.neighborhood', '')
+    }
+
+    postalLookupStatus.value = 'found'
+    postalLookupHint.value = `${cityOrMunicipality}, ${data.state_name}`
+  } catch {
+    if (currentRequestId !== lookupRequestId) {
+      return
+    }
+
+    neighborhoodOptions.value = []
+    useManualNeighborhood.value = false
+    postalLookupStatus.value = 'not_found'
+    postalLookupHint.value = 'CP no encontrado en el catálogo; ingresa los datos manualmente.'
+  }
+}
+
+function onNeighborhoodSelectChange(
+  event: Event,
+  handleChange: (value: string) => void,
+  setFieldValue: (field: any, value: any) => void
+) {
+  const selected = (event.target as HTMLSelectElement | null)?.value ?? ''
+
+  if (selected === '__MANUAL__') {
+    useManualNeighborhood.value = true
+    setFieldValue('shipping_address.neighborhood', '')
+    return
+  }
+
+  handleChange(selected)
+}
+
+function switchToSuggestedNeighborhoods(
+  setFieldValue: (field: any, value: any) => void
+) {
+  useManualNeighborhood.value = false
+  setFieldValue('shipping_address.neighborhood', '')
 }
 
 function formatMxn(value: number): string {

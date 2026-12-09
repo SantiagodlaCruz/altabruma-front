@@ -266,3 +266,19 @@ export interface OrderTrackingResponse {
     created_at: string
   }>
 }
+
+export interface PostalCodeSettlement {
+  name: string
+  type: string | null
+  zone: string | null
+}
+
+export interface PostalCodeLookupResponse {
+  postal_code: string
+  state_code: string
+  state_name: string
+  municipality: string
+  city: string
+  neighborhoods: string[]
+  settlements: PostalCodeSettlement[]
+}
