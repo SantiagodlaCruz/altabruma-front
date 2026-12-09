@@ -49,8 +49,10 @@
           </div>
 
           <!-- Resumen sutil de líneas disponibles -->
-          <p class="pt-4 border-t border-outline-variant/20 font-label-caps text-[10px] uppercase tracking-[0.16em] text-outline">
-            Tradicional &bull; Molido Premium &bull; Grano de Primera &mdash; 250 g / 500 g / 1 kg
+          <p class="pt-4 border-t border-outline-variant/20 font-label-caps text-[10px] uppercase tracking-[0.16em] text-outline leading-relaxed">
+            <span>Tradicional &bull; Molido Premium &bull; Grano de Primera</span>
+            <span class="mx-1.5 text-outline-variant">&mdash;</span>
+            <span class="whitespace-nowrap text-silver-muted">250 g / 500 g / 1 kg</span>
           </p>
         </div>
 
