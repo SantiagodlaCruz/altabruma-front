@@ -81,7 +81,7 @@
         <div class="flex items-center justify-end gap-3 sm:gap-4">
           <!-- Enlace Suscripción (Desktop) -->
           <NuxtLink
-            to="/#suscripcion"
+            :to="authStore.isAuthenticated ? '/mi-cuenta?tab=suscripciones' : '/#suscripcion'"
             class="hidden xl:inline-flex items-center gap-2 font-label-caps text-[11px] uppercase tracking-[0.16em] text-silver-muted hover:text-on-surface transition-colors duration-200"
           >
             <span>Suscripción</span>
@@ -152,7 +152,7 @@
             {{ link.label }}
           </NuxtLink>
           <NuxtLink
-            to="/#suscripcion"
+            :to="authStore.isAuthenticated ? '/mi-cuenta?tab=suscripciones' : '/#suscripcion'"
             class="flex items-center justify-between py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
             @click="isMobileMenuOpen = false"
           >
@@ -177,6 +177,14 @@
             >
               <span class="material-symbols-outlined text-base text-primary">receipt_long</span>
               <span>Mis Pedidos</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/mi-cuenta?tab=suscripciones"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">autorenew</span>
+              <span>Suscripciones</span>
             </NuxtLink>
             <NuxtLink
               to="/mi-cuenta?tab=direcciones"

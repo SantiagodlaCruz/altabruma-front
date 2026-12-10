@@ -490,31 +490,70 @@
             </h2>
           </div>
 
+          <div
+            v-if="cartHasSubscription"
+            class="rounded-lg p-3.5 bg-primary/10 border border-primary/35 text-xs text-on-surface flex items-start gap-2.5"
+          >
+            <span class="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">credit_card</span>
+            <p class="leading-relaxed">
+              Tu pedido incluye una <strong>suscripción recurrente</strong>. Por seguridad y cobros automáticos, solo se admite pago con <strong>tarjeta de crédito o débito</strong> (SPEI y OXXO no están disponibles).
+            </p>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               v-for="method in paymentMethods"
               :key="method.type"
               type="button"
+              :disabled="cartHasSubscription && method.type !== 'card'"
               class="p-4 rounded-xl border text-left transition-all duration-200 space-y-1.5 focus:outline-none"
-              :class="
+              :class="[
                 paymentMethodType === method.type
                   ? 'bg-surface-container border-primary shadow-sm'
-                  : 'bg-surface-container-lowest/80 border-outline-variant/30 hover:border-outline'
-              "
-              @click="paymentMethodType = method.type"
+                  : 'bg-surface-container-lowest/80 border-outline-variant/30 hover:border-outline',
+                cartHasSubscription && method.type !== 'card'
+                  ? 'opacity-40 cursor-not-allowed pointer-events-none'
+                  : '',
+              ]"
+              @click="!(cartHasSubscription && method.type !== 'card') && (paymentMethodType = method.type)"
             >
               <span class="material-symbols-outlined text-xl text-primary">{{ method.icon }}</span>
               <span class="block text-xs font-semibold text-on-surface">{{ method.label }}</span>
-              <span class="block text-[10.5px] text-silver-muted leading-snug">{{ method.subtitle }}</span>
+              <span class="block text-[10.5px] text-silver-muted leading-snug">
+                {{
+                  cartHasSubscription && method.type !== 'card'
+                    ? 'No disponible en suscripciones'
+                    : method.subtitle
+                }}
+              </span>
             </button>
           </div>
         </section>
 
+        <!-- Regla 4: Aviso si el carrito tiene suscripción pero no hay sesión -->
+        <div
+          v-if="cartHasSubscription && !authStore.isAuthenticated"
+          class="theme-card p-5 border-error/45 bg-error-container/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+        >
+          <div class="flex items-start gap-2.5 text-error">
+            <span class="material-symbols-outlined text-base shrink-0 mt-0.5">lock</span>
+            <p class="leading-relaxed">
+              Tu bolsa contiene una suscripción. Es obligatorio iniciar sesión o crear tu cuenta antes de finalizar el pedido.
+            </p>
+          </div>
+          <NuxtLink
+            to="/login?redirect=/checkout"
+            class="theme-btn-primary px-5 py-2.5 text-[11px] shrink-0"
+          >
+            Ingresar / Crear Cuenta
+          </NuxtLink>
+        </div>
+
         <!-- Botón Finalizar Pedido -->
         <button
           type="submit"
-          :disabled="isSubmitting"
-          class="theme-btn-primary w-full py-4 px-8 text-xs"
+          :disabled="isSubmitting || (cartHasSubscription && !authStore.isAuthenticated)"
+          class="theme-btn-primary w-full py-4 px-8 text-xs disabled:opacity-45 disabled:pointer-events-none"
         >
           <span>{{ isSubmitting ? 'Generando Pedido...' : 'Confirmar y Generar Pedido' }}</span>
           <span class="material-symbols-outlined text-base">arrow_forward</span>
@@ -619,6 +658,20 @@ const cartStore = useCartStore()
 const isSubmitting = ref(false)
 const generalError = ref<string | null>(null)
 const paymentMethodType = ref<PaymentMethodType>('spei_transfer')
+
+const cartHasSubscription = computed(() =>
+  cartStore.lines.some((line) => Boolean(line.is_subscription))
+)
+
+watch(
+  cartHasSubscription,
+  (hasSub) => {
+    if (hasSub) {
+      paymentMethodType.value = 'card'
+    }
+  },
+  { immediate: true }
+)
 
 const postalLookupStatus = ref<'idle' | 'loading' | 'found' | 'not_found'>('idle')
 const postalLookupHint = ref<string | null>(null)
@@ -792,6 +845,16 @@ function formatMxn(value: number): string {
 
 async function onSubmit(values: any, { setErrors }: any) {
   generalError.value = null
+
+  if (cartHasSubscription.value && !authStore.isAuthenticated) {
+    generalError.value = 'Las suscripciones requieren iniciar sesión o crear una cuenta.'
+    return
+  }
+
+  if (cartHasSubscription.value && paymentMethodType.value !== 'card') {
+    paymentMethodType.value = 'card'
+  }
+
   isSubmitting.value = true
 
   try {

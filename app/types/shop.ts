@@ -337,3 +337,58 @@ export interface CustomerPaymentMethod {
   is_default: boolean
   created_at?: string | null
 }
+
+export interface SubscriptionItemResource {
+  id: number
+  product_variant_id: number
+  product_name: string
+  variant_label: string
+  weight_grams: number | null
+  grind_type: string | null
+  quantity: number
+  unit_price_mxn: number
+  discount_percent: number
+  discounted_unit_price_mxn: number
+  line_total_mxn: number
+}
+
+export interface CustomerSubscription {
+  id: number
+  uuid: string
+  status: 'active' | 'paused' | 'past_due' | 'cancelled' | string
+  status_label: string
+  interval_days: number
+  next_billing_date: string | null
+  paused_until: string | null
+  cancelled_at: string | null
+  cancellation_reason: string | null
+  completed_cycles_count?: number
+  discount_starts_at_cycle?: number
+  discount_active_on_next_cycle?: boolean
+  payment_gateway: string | null
+  shipping_address: {
+    id: number
+    label: string | null
+    recipient_name: string
+    street: string
+    ext_number: string
+    neighborhood: string
+    city: string
+    state_name: string
+    postal_code: string
+  } | null
+  payment_method: {
+    id: number
+    card_brand: CardBrand | string | null
+    card_last_four: string | null
+    exp_month: number | null
+    exp_year: number | null
+  } | null
+  items: SubscriptionItemResource[]
+  estimated_subtotal_mxn: number
+  estimated_discount_mxn: number
+  estimated_total_mxn: number
+  estimated_recurring_total_mxn?: number
+  estimated_next_cycle_total_mxn?: number
+  created_at?: string | null
+}

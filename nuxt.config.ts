@@ -42,7 +42,19 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://127.0.0.1:8000/api/v1',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api/v1',
+    },
+  },
+
+  routeRules: {
+    '/api/v1/**': {
+      proxy: `${process.env.NUXT_API_PROXY_TARGET || 'http://127.0.0.1:8000'}/api/v1/**`,
+    },
+  },
+
+  vite: {
+    server: {
+      allowedHosts: true,
     },
   },
 

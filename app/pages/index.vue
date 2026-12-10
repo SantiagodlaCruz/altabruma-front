@@ -86,13 +86,36 @@
               Recibe café recién tostado en tu puerta.
             </h2>
             <p class="font-body-md text-body-md text-on-surface-variant font-light leading-relaxed">
-              Ingresa a tu cuenta para gestionar tus pedidos, elegir tu línea favorita en 250 g, 500 g o 1 kg y programar entregas frescas sin complicaciones.
+              {{
+                authStore.isAuthenticated
+                  ? 'Elige tu café favorito en 250 g, 500 g o 1 kg, define tu frecuencia de tueste y ahorra 10% en cada entrega automática.'
+                  : 'Ingresa a tu cuenta para gestionar tus pedidos, elegir tu línea favorita en 250 g, 500 g o 1 kg y programar entregas frescas sin complicaciones.'
+              }}
             </p>
           </div>
 
-          <div class="shrink-0 flex flex-col items-stretch sm:items-end gap-3">
+          <div v-if="authStore.isAuthenticated" class="shrink-0 flex flex-col items-stretch sm:items-end gap-3">
             <NuxtLink
-              to="/login"
+              to="/mi-cuenta?tab=suscripciones"
+              class="theme-btn-primary w-full sm:w-auto px-8 py-4"
+            >
+              <span class="material-symbols-outlined text-base">autorenew</span>
+              <span>Gestionar mi Suscripción</span>
+              <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </NuxtLink>
+
+            <NuxtLink
+              to="/tienda"
+              class="inline-flex items-center justify-center sm:justify-end gap-1.5 text-xs text-silver-muted hover:text-primary transition-colors"
+            >
+              <span>explorar el catálogo en la tienda</span>
+              <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </NuxtLink>
+          </div>
+
+          <div v-else class="shrink-0 flex flex-col items-stretch sm:items-end gap-3">
+            <NuxtLink
+              to="/login?redirect=/mi-cuenta?tab=suscripciones"
               class="theme-btn-primary w-full sm:w-auto px-8 py-4"
             >
               <span>Ingresar a mi Cuenta</span>
@@ -117,6 +140,9 @@
 import CoffeeBagShowcase from '~/components/home/CoffeeBagShowcase.vue'
 import CoffeeLinesSection from '~/components/home/CoffeeLinesSection.vue'
 import OriginAndTastingSection from '~/components/home/OriginAndTastingSection.vue'
+import { useAuthStore } from '~/stores/auth'
+
+const authStore = useAuthStore()
 
 useHead({
   title: 'ALTABRUMA — Café de Estricta Altura | Jaltenango, Chiapas',

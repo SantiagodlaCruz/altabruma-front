@@ -10,7 +10,7 @@
     >
       <div
         v-if="cartStore.isDrawerOpen"
-        class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
+        class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm"
         aria-hidden="true"
         @click="cartStore.closeDrawer()"
       />
@@ -26,7 +26,7 @@
     >
       <aside
         v-if="cartStore.isDrawerOpen"
-        class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-surface-container-low border-l border-outline-variant/25 shadow-2xl flex flex-col"
+        class="fixed inset-y-0 right-0 z-[70] w-full max-w-md bg-surface-container-low border-l border-outline-variant/25 shadow-2xl flex flex-col"
         role="dialog"
         aria-modal="true"
         aria-label="Bolsa de compras"

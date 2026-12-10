@@ -110,6 +110,7 @@
         <section class="lg:col-span-9 min-w-0">
           <AccountProfileSection v-if="activeTab === 'perfil'" />
           <AccountOrdersSection v-else-if="activeTab === 'pedidos'" />
+          <AccountSubscriptionsSection v-else-if="activeTab === 'suscripciones'" />
           <AccountAddressesSection v-else-if="activeTab === 'direcciones'" />
           <AccountCardsSection v-else-if="activeTab === 'tarjetas'" />
         </section>
@@ -123,9 +124,10 @@ import AccountAddressesSection from '~/components/account/AccountAddressesSectio
 import AccountCardsSection from '~/components/account/AccountCardsSection.vue'
 import AccountOrdersSection from '~/components/account/AccountOrdersSection.vue'
 import AccountProfileSection from '~/components/account/AccountProfileSection.vue'
+import AccountSubscriptionsSection from '~/components/account/AccountSubscriptionsSection.vue'
 import { useAuthStore } from '~/stores/auth'
 
-type AccountTabId = 'perfil' | 'pedidos' | 'direcciones' | 'tarjetas'
+type AccountTabId = 'perfil' | 'pedidos' | 'suscripciones' | 'direcciones' | 'tarjetas'
 
 useHead({
   title: 'Mi Cuenta · ALTABRUMA Café de Estricta Altura',
@@ -140,13 +142,14 @@ const isCheckingAuth = ref(true)
 const accountTabs: Array<{ id: AccountTabId; label: string; icon: string }> = [
   { id: 'perfil', label: 'Mi Perfil', icon: 'person' },
   { id: 'pedidos', label: 'Mis Pedidos', icon: 'receipt_long' },
+  { id: 'suscripciones', label: 'Suscripciones', icon: 'autorenew' },
   { id: 'direcciones', label: 'Direcciones', icon: 'location_on' },
   { id: 'tarjetas', label: 'Tarjetas', icon: 'credit_card' },
 ]
 
 function normalizeTab(raw: unknown): AccountTabId {
   const val = String(raw ?? '').toLowerCase()
-  if (val === 'pedidos' || val === 'direcciones' || val === 'tarjetas' || val === 'perfil') {
+  if (val === 'pedidos' || val === 'suscripciones' || val === 'direcciones' || val === 'tarjetas' || val === 'perfil') {
     return val
   }
   return 'perfil'

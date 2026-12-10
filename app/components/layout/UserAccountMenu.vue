@@ -119,6 +119,7 @@ const menuContainerRef = ref<HTMLElement | null>(null)
 const menuItems = [
   { label: 'Mi Perfil', icon: 'person', to: '/mi-cuenta?tab=perfil' },
   { label: 'Mis Pedidos', icon: 'receipt_long', to: '/mi-cuenta?tab=pedidos' },
+  { label: 'Suscripciones', icon: 'autorenew', to: '/mi-cuenta?tab=suscripciones' },
   { label: 'Direcciones', icon: 'location_on', to: '/mi-cuenta?tab=direcciones' },
   { label: 'Tarjetas Guardadas', icon: 'credit_card', to: '/mi-cuenta?tab=tarjetas' },
 ]

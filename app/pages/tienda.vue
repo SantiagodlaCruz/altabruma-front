@@ -13,7 +13,7 @@
           Selección de <span class="italic text-primary font-playfair">Especialidad</span>.
         </h1>
         <p class="font-body-md text-body-md text-on-surface-variant font-light">
-          Elige tu grano o equipamiento, ajusta la molienda y agrega a tu bolsa. Puedes finalizar tu pedido como invitado sin crear una cuenta previa.
+          Elige tu línea y presentación en 250 g, 500 g o 1 kg. Puedes finalizar tu pedido como invitado sin crear una cuenta previa.
         </p>
       </div>
 
@@ -38,6 +38,153 @@
         </button>
       </div>
     </div>
+
+    <!-- Selector Principal Global: Compra Normal vs Suscripción (-10%) -->
+    <section
+      v-if="!pending && !fetchError"
+      class="space-y-4"
+      aria-label="Modalidad de compra"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="font-label-caps text-[10px] uppercase tracking-[0.18em] text-outline block">
+            Modalidad de compra
+          </span>
+          <p class="text-xs text-silver-muted">
+            {{
+              globalPurchaseMode === 'subscription'
+                ? 'Estás viendo precios con 10% de descuento por suscripción automática.'
+                : 'Compra por única ocasión sin cargos recurrentes.'
+            }}
+          </p>
+        </div>
+
+        <div
+          class="inline-flex items-center p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/30 self-start sm:self-auto"
+          role="tablist"
+          aria-label="Elegir entre compra normal o suscripción"
+        >
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="globalPurchaseMode === 'one_time'"
+            class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg font-label-caps text-[10.5px] uppercase tracking-[0.14em] transition-all duration-200 focus:outline-none"
+            :class="
+              globalPurchaseMode === 'one_time'
+                ? 'bg-primary text-on-primary font-semibold shadow-sm'
+                : 'text-silver-muted hover:text-on-surface'
+            "
+            @click="globalPurchaseMode = 'one_time'"
+          >
+            <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
+            <span>Compra Normal</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="globalPurchaseMode === 'subscription'"
+            class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg font-label-caps text-[10.5px] uppercase tracking-[0.14em] transition-all duration-200 focus:outline-none"
+            :class="
+              globalPurchaseMode === 'subscription'
+                ? 'bg-primary text-on-primary font-semibold shadow-sm'
+                : 'text-silver-muted hover:text-on-surface'
+            "
+            @click="globalPurchaseMode = 'subscription'"
+          >
+            <span class="material-symbols-outlined text-[16px]">autorenew</span>
+            <span>Suscripción</span>
+            <span
+              class="text-[9px] px-1.5 py-0.5 rounded-full font-bold"
+              :class="
+                globalPurchaseMode === 'subscription'
+                  ? 'bg-on-primary/15 text-on-primary'
+                  : 'bg-primary/15 text-primary border border-primary/30'
+              "
+            >
+              -10%
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Aviso destacado y selector de frecuencia cuando está en Suscripción -->
+      <div
+        v-if="globalPurchaseMode === 'subscription'"
+        class="theme-card p-5 sm:p-6 border-primary/50 bg-primary/10 space-y-4 relative overflow-hidden"
+      >
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="flex items-start gap-3.5 max-w-2xl">
+            <div class="w-10 h-10 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-xl">autorenew</span>
+            </div>
+            <div class="space-y-1">
+              <p class="font-label-caps text-[10.5px] uppercase tracking-[0.16em] text-primary font-semibold">
+                Modo Suscripción activo &bull;
+                {{
+                  hasFirstCycleDiscount
+                    ? '10% de descuento permanente'
+                    : 'Precio regular en 1.ª entrega · -10% desde 2.ª entrega'
+                }}
+              </p>
+              <p class="text-xs text-on-surface leading-relaxed">
+                Se realizará un <strong>cobro automático con tarjeta cada {{ globalSubscriptionInterval }} días</strong>. Requiere cuenta registrada y pago exclusivo con tarjeta. Puedes pausar, ajustar o cancelar cuando lo necesites desde Mi Cuenta.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:items-end gap-2 shrink-0">
+            <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+              Frecuencia de envío y cobro
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="days in ([7, 14, 21, 30] as const)"
+                :key="days"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-label-numeric border transition-colors"
+                :class="
+                  globalSubscriptionInterval === days
+                    ? 'bg-primary text-on-primary border-primary font-semibold'
+                    : 'bg-surface-container-lowest/90 text-silver hover:text-on-surface border-outline-variant/35'
+                "
+                @click="globalSubscriptionInterval = days"
+              >
+                Cada {{ days }} días
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Regla 4: Cuenta requerida para invitados -->
+        <div
+          v-if="!authStore.isAuthenticated"
+          class="pt-3 border-t border-primary/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+        >
+          <p class="text-silver leading-relaxed flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary shrink-0">lock</span>
+            <span>Para suscribirte necesitas iniciar sesión o crear tu cuenta. Las suscripciones solo admiten pago con tarjeta.</span>
+          </p>
+          <NuxtLink
+            to="/login?redirect=/tienda"
+            class="theme-btn-secondary px-4 py-2 text-[11px] shrink-0"
+          >
+            Ingresar / Crear Cuenta
+          </NuxtLink>
+        </div>
+
+        <!-- Regla Anti-Abuso estilo Amazon -->
+        <div
+          v-else-if="!hasFirstCycleDiscount"
+          class="pt-3 border-t border-primary/25 flex items-start gap-2.5 text-xs text-primary"
+        >
+          <span class="material-symbols-outlined text-base shrink-0 mt-0.5">info</span>
+          <p class="leading-relaxed">
+            <strong>Aviso de beneficio por re-suscripción:</strong> Debido a una cancelación previa antes de completar 2 entregas, tu primera entrega se cobrará a precio regular y el <strong>10% de descuento</strong> se activará automáticamente a partir de tu 2.ª entrega.
+          </p>
+        </div>
+      </div>
+    </section>
 
     <!-- Estado de Carga -->
     <div v-if="pending" class="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -160,17 +307,11 @@
             </div>
           </div>
 
-          <!-- Selector de Presentación / Molienda -->
+          <!-- Selector de Presentación -->
           <div v-if="product.variants.length" class="space-y-2.5 pt-4 border-t border-outline-variant/20">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-[10px] uppercase tracking-[0.16em] text-outline">
-                Presentación / Molienda
-              </span>
-              <span
-                v-if="getSelectedVariant(product)"
-                class="font-label-numeric text-[10px] text-silver-muted"
-              >
-                SKU: {{ getSelectedVariant(product)?.sku }}
+                Presentación
               </span>
             </div>
 
@@ -192,80 +333,22 @@
                   <span class="text-xs font-medium text-on-surface">
                     {{ variant.presentation_label }}
                   </span>
-                  <span class="font-label-numeric text-xs font-semibold text-primary">
-                    {{ formatMxn(variant.pricing.unit_price_mxn) }}
-                  </span>
+                  <div class="text-right shrink-0">
+                    <span class="font-label-numeric text-xs font-semibold text-primary block">
+                      {{ formatMxn(getVariantDisplayPrice(product, variant)) }}
+                    </span>
+                    <span
+                      v-if="isProductSubscribed(product) && hasFirstCycleDiscount"
+                      class="font-label-numeric text-[10px] text-outline line-through block"
+                    >
+                      {{ formatMxn(variant.pricing.unit_price_mxn) }}
+                    </span>
+                  </div>
                 </div>
                 <span class="block text-[10px] text-silver-muted mt-0.5">
                   {{ variant.grind_type?.name || variant.fulfillment_label }}
                 </span>
               </button>
-            </div>
-          </div>
-
-          <!-- Modalidad Compra Única vs Suscripción (si aplica) -->
-          <div
-            v-if="product.allow_subscription"
-            class="space-y-2.5 pt-3 border-t border-outline-variant/20"
-          >
-            <span class="block font-label-caps text-[10px] uppercase tracking-[0.16em] text-outline">
-              Modalidad de Compra
-            </span>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                class="p-2.5 rounded-lg border text-left transition-all duration-200"
-                :class="
-                  !isSubscriptionSelected(product.id)
-                    ? 'bg-surface-container border-primary/80 text-on-surface'
-                    : 'bg-surface-container-lowest/70 border-outline-variant/30 text-silver-muted hover:text-on-surface'
-                "
-                @click="purchaseMode[product.id] = 'one_time'"
-              >
-                <span class="block text-xs font-medium">Compra Única</span>
-                <span class="block text-[10px] text-silver-muted">Precio regular</span>
-              </button>
-
-              <button
-                type="button"
-                class="p-2.5 rounded-lg border text-left transition-all duration-200"
-                :class="
-                  isSubscriptionSelected(product.id)
-                    ? 'bg-surface-container border-primary/80 text-on-surface'
-                    : 'bg-surface-container-lowest/70 border-outline-variant/30 text-silver-muted hover:text-on-surface'
-                "
-                @click="purchaseMode[product.id] = 'subscription'"
-              >
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium">Suscripción</span>
-                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold">
-                    -{{ product.subscription_discount_percent }}%
-                  </span>
-                </div>
-                <span class="block text-[10px] text-silver-muted">Envío automático</span>
-              </button>
-            </div>
-
-            <!-- Frecuencia si eligió suscripción -->
-            <div v-if="isSubscriptionSelected(product.id)" class="flex items-center gap-2 pt-1">
-              <span class="text-[11px] text-silver-muted shrink-0">Cada:</span>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="days in ([7, 14, 21, 30] as const)"
-                  :key="days"
-                  type="button"
-                  class="px-2.5 py-1 rounded text-[11px] font-label-numeric border transition-colors"
-                  :class="
-                    (subscriptionInterval[product.id] ?? 30) === days
-                      ? 'bg-primary text-on-primary border-primary font-semibold'
-                      : 'bg-surface-container-lowest text-silver-muted border-outline-variant/30 hover:text-on-surface'
-                  "
-                  @click="subscriptionInterval[product.id] = days"
-                >
-                  {{ days }} días
-                </button>
-              </div>
             </div>
           </div>
 
@@ -283,14 +366,23 @@
         <div class="px-6 sm:px-8 py-5 bg-surface-container-lowest/80 border-t border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span class="block font-label-caps text-[9px] uppercase tracking-wider text-outline">
-              Precio por unidad
+              <template v-if="isProductSubscribed(product)">
+                {{
+                  hasFirstCycleDiscount
+                    ? `Suscripción · Cada ${globalSubscriptionInterval} días (-${product.subscription_discount_percent || 10}%)`
+                    : `1.ª entrega precio regular · -${product.subscription_discount_percent || 10}% desde 2.ª entrega`
+                }}
+              </template>
+              <template v-else>
+                Precio por unidad
+              </template>
             </span>
             <div class="flex items-baseline gap-2">
               <span class="font-headline-md text-2xl text-primary font-medium">
                 {{ formatMxn(getDisplayUnitPrice(product)) }}
               </span>
               <span
-                v-if="isSubscriptionSelected(product.id) && getSelectedVariant(product)"
+                v-if="isProductSubscribed(product) && hasFirstCycleDiscount && getSelectedVariant(product)"
                 class="text-xs text-outline line-through"
               >
                 {{ formatMxn(getSelectedVariant(product)!.pricing.base_price_mxn) }}
@@ -328,9 +420,19 @@
               class="theme-btn-primary px-6 h-11 flex-1 sm:flex-initial"
               @click="handleAddToCart(product)"
             >
-              <span class="material-symbols-outlined text-base">add_shopping_cart</span>
+              <span class="material-symbols-outlined text-base">
+                {{ isProductSubscribed(product) ? 'autorenew' : 'add_shopping_cart' }}
+              </span>
               <span>
-                {{ addingProductId === product.id ? 'Agregando...' : 'Agregar a la Bolsa' }}
+                {{
+                  addingProductId === product.id
+                    ? 'Agregando...'
+                    : isProductSubscribed(product)
+                      ? hasFirstCycleDiscount
+                        ? 'Suscribirme (-10%)'
+                        : 'Suscribirme (10% en 2.ª entrega)'
+                      : 'Agregar a la Bolsa'
+                }}
               </span>
             </button>
           </div>
@@ -350,14 +452,20 @@ useHead({
   meta: [
     {
       name: 'description',
-      content: 'Compra café de especialidad chiapaneco y accesorios de extracción. Envío gratis desde $999 MXN o compra como invitado.',
+      content: 'Compra café chiapaneco de estricta altura en compra normal o suscripción mensual con 10% de descuento. Envío gratis desde $999 MXN.',
     },
   ],
 })
 
 const api = useApi()
+const router = useRouter()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+
+const subscriptionEligibility = computed(() => authStore.user?.subscription_eligibility ?? null)
+const hasFirstCycleDiscount = computed(
+  () => !authStore.isAuthenticated || (subscriptionEligibility.value?.has_first_cycle_discount ?? true)
+)
 
 const { data, pending, error: fetchError, refresh } = await useAsyncData(
   'storefront-catalog-products',
@@ -366,10 +474,11 @@ const { data, pending, error: fetchError, refresh } = await useAsyncData(
 
 const products = computed(() => data.value?.data ?? [])
 
+const globalPurchaseMode = ref<'one_time' | 'subscription'>('one_time')
+const globalSubscriptionInterval = ref<7 | 14 | 21 | 30>(30)
+
 const selectedVariants = reactive<Record<number, number>>({})
 const quantities = reactive<Record<number, number>>({})
-const purchaseMode = reactive<Record<number, 'one_time' | 'subscription'>>({})
-const subscriptionInterval = reactive<Record<number, 7 | 14 | 21 | 30>>({})
 const productErrors = reactive<Record<number, string | null>>({})
 const addingProductId = ref<number | null>(null)
 
@@ -383,12 +492,6 @@ watch(
       if (!quantities[product.id]) {
         quantities[product.id] = 1
       }
-      if (!purchaseMode[product.id]) {
-        purchaseMode[product.id] = 'one_time'
-      }
-      if (!subscriptionInterval[product.id]) {
-        subscriptionInterval[product.id] = 30
-      }
     }
   },
   { immediate: true }
@@ -399,18 +502,23 @@ function getSelectedVariant(product: CatalogProduct): ProductVariant | undefined
   return product.variants.find((v) => v.id === variantId) ?? product.variants[0]
 }
 
-function isSubscriptionSelected(productId: number): boolean {
-  return purchaseMode[productId] === 'subscription'
+function isProductSubscribed(product: CatalogProduct): boolean {
+  return globalPurchaseMode.value === 'subscription' && product.allow_subscription
+}
+
+function getVariantDisplayPrice(product: CatalogProduct, variant: ProductVariant): number {
+  const base = variant.pricing.unit_price_mxn
+  if (isProductSubscribed(product) && hasFirstCycleDiscount.value) {
+    const pct = product.subscription_discount_percent > 0 ? product.subscription_discount_percent : 10
+    return Math.round(base * (1 - pct / 100) * 100) / 100
+  }
+  return base
 }
 
 function getDisplayUnitPrice(product: CatalogProduct): number {
   const variant = getSelectedVariant(product)
   if (!variant) return 0
-  const base = variant.pricing.unit_price_mxn
-  if (isSubscriptionSelected(product.id) && product.subscription_discount_percent > 0) {
-    return Math.round(base * (1 - product.subscription_discount_percent / 100) * 100) / 100
-  }
-  return base
+  return getVariantDisplayPrice(product, variant)
 }
 
 function incrementQuantity(productId: number) {
@@ -435,16 +543,21 @@ async function handleAddToCart(product: CatalogProduct) {
   const variant = getSelectedVariant(product)
   if (!variant) return
 
+  const isSub = isProductSubscribed(product)
+  if (isSub && !authStore.isAuthenticated) {
+    await router.push('/login?redirect=/tienda')
+    return
+  }
+
   productErrors[product.id] = null
   addingProductId.value = product.id
 
   try {
-    const isSub = isSubscriptionSelected(product.id)
     await cartStore.addItem({
       productVariantId: variant.id,
       quantity: quantities[product.id] ?? 1,
       isSubscription: isSub,
-      subscriptionIntervalDays: isSub ? subscriptionInterval[product.id] ?? 30 : null,
+      subscriptionIntervalDays: isSub ? globalSubscriptionInterval.value : null,
     })
   } catch (err: any) {
     productErrors[product.id] =

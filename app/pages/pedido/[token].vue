@@ -201,7 +201,6 @@
                   <span class="block font-label-numeric font-semibold text-on-surface">
                     {{ formatMxn(item.line_total_mxn) }}
                   </span>
-                  <span class="text-[10px] text-outline">SKU: {{ item.sku }}</span>
                 </div>
               </div>
             </div>
