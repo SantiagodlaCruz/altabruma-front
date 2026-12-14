@@ -7,7 +7,7 @@
       v-for="tab in adminTabs"
       :key="tab.to"
       :to="tab.to"
-      class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-label-caps text-[10.5px] uppercase tracking-[0.14em] transition-all duration-200"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-label-caps text-xs uppercase tracking-[0.14em] transition-all duration-200"
       :class="
         isActive(tab.to)
           ? 'bg-primary text-on-primary font-semibold shadow-sm'

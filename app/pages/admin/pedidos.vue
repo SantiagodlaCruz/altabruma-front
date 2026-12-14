@@ -14,7 +14,7 @@
           <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
             Gestión de Pedidos
           </h1>
-          <p class="text-xs text-silver-muted">
+          <p class="text-sm text-silver-muted">
             Supervisa pagos, confirma transferencias SPEI, actualiza estados operativos y registra guías de envío.
           </p>
         </div>
@@ -34,47 +34,47 @@
 
       <!-- 5 Tarjetas KPI -->
       <div v-if="summary" class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="theme-card p-5 space-y-1.5">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+        <div class="theme-card p-5 space-y-2">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-outline block">
             Total Pedidos
           </span>
-          <span class="font-headline-lg text-2xl text-on-surface block">
+          <span class="font-numeric text-3xl font-semibold tracking-tight text-on-surface block">
             {{ summary.total_orders }}
           </span>
         </div>
 
-        <div class="theme-card p-5 space-y-1.5">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+        <div class="theme-card p-5 space-y-2">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-outline block">
             Pendientes de Pago
           </span>
-          <span class="font-headline-lg text-2xl text-primary block">
+          <span class="font-numeric text-3xl font-semibold tracking-tight text-primary block">
             {{ summary.pending_payment }}
           </span>
         </div>
 
-        <div class="theme-card p-5 space-y-1.5">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+        <div class="theme-card p-5 space-y-2">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-outline block">
             En Preparación
           </span>
-          <span class="font-headline-lg text-2xl text-on-surface block">
+          <span class="font-numeric text-3xl font-semibold tracking-tight text-on-surface block">
             {{ summary.in_progress }}
           </span>
         </div>
 
-        <div class="theme-card p-5 space-y-1.5">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+        <div class="theme-card p-5 space-y-2">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-outline block">
             Enviados / Entregados
           </span>
-          <span class="font-headline-lg text-2xl text-on-surface block">
+          <span class="font-numeric text-3xl font-semibold tracking-tight text-on-surface block">
             {{ summary.shipped + summary.delivered }}
           </span>
         </div>
 
-        <div class="theme-card p-5 space-y-1.5 col-span-2 lg:col-span-1 border-primary/35">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-primary block">
+        <div class="theme-card p-5 space-y-2 col-span-2 lg:col-span-1 border-primary/35">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-primary block">
             Ingresos Confirmados
           </span>
-          <span class="font-headline-lg text-2xl text-primary block">
+          <span class="font-numeric text-3xl font-semibold tracking-tight text-primary block">
             {{ formatMxn(summary.gross_revenue_paid_mxn) }}
           </span>
         </div>
@@ -94,7 +94,7 @@
               v-model="searchQuery"
               type="text"
               placeholder="Buscar por folio (ALT-2026-...), cliente o correo..."
-              class="theme-input pl-10 pr-10 text-xs"
+              class="theme-input pl-10 pr-10 text-sm"
             />
             <button
               v-if="searchQuery"
@@ -114,12 +114,12 @@
 
         <!-- Selector Método de Pago -->
         <div class="flex items-center gap-2 shrink-0">
-          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+          <span class="font-label-caps text-[11px] uppercase tracking-wider text-outline">
             Pago:
           </span>
           <select
             v-model="selectedPaymentMethod"
-            class="theme-input text-xs py-2.5 min-w-[165px]"
+            class="theme-input text-sm py-2.5 min-w-[175px]"
             @change="applyFilters"
           >
             <option value="">Todos los métodos</option>
@@ -135,7 +135,7 @@
           v-for="tab in statusFilterTabs"
           :key="tab.value"
           type="button"
-          class="px-3.5 py-1.5 rounded-full border font-label-caps text-[10px] uppercase tracking-wider transition-colors"
+          class="px-3.5 py-1.5 rounded-full border font-label-caps text-[11px] uppercase tracking-wider transition-colors"
           :class="
             selectedStatus === tab.value
               ? 'bg-primary text-on-primary border-primary font-semibold'
@@ -172,7 +172,7 @@
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[10px] uppercase tracking-wider text-outline">
+            <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[11px] uppercase tracking-wider text-outline">
               <th class="py-3.5 px-5">Folio y Fecha</th>
               <th class="py-3.5 px-5">Cliente</th>
               <th class="py-3.5 px-5">Pago</th>
@@ -181,7 +181,7 @@
               <th class="py-3.5 px-5 text-right">Acción</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-outline-variant/15 text-xs">
+          <tbody class="divide-y divide-outline-variant/15 text-sm">
             <tr
               v-for="row in orders"
               :key="row.id"
@@ -333,7 +333,12 @@
               </span>
             </div>
             <h2 class="font-headline-md text-2xl text-on-surface font-normal truncate">
-              {{ selectedOrder ? `Folio ${selectedOrder.order_number}` : 'Cargando pedido...' }}
+              <template v-if="selectedOrder">
+                Folio <span class="font-numeric font-semibold tracking-tight">{{ selectedOrder.order_number }}</span>
+              </template>
+              <template v-else>
+                Cargando pedido...
+              </template>
             </h2>
           </div>
 
@@ -359,7 +364,7 @@
         </div>
 
         <!-- Contenido scrollable del Drawer -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 text-sm">
           <div v-if="isLoadingDetail" class="py-12 text-center text-silver-muted">
             Cargando detalle completo del pedido...
           </div>

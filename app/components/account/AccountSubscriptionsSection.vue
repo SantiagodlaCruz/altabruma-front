@@ -284,7 +284,7 @@
                 }}
               </span>
               <div v-if="hasFirstCycleDiscount" class="flex items-baseline gap-2.5">
-                <span class="font-headline-lg text-2xl text-primary font-normal">
+                <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
                   {{ formatMxn(estimatedCycleTotal) }}
                 </span>
                 <span class="text-xs text-silver-muted">
@@ -293,7 +293,7 @@
               </div>
               <div v-else class="space-y-0.5">
                 <div class="flex items-baseline gap-2.5">
-                  <span class="font-headline-lg text-2xl text-primary font-normal">
+                  <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
                     {{ formatMxn(estimatedRegularTotal) }}
                   </span>
                   <span class="text-xs text-silver-muted">
@@ -370,7 +370,7 @@
                     : 'Total por ciclo (-10%)'
                 }}
               </span>
-              <span class="font-headline-md text-2xl text-primary font-normal block">
+              <span class="font-numeric text-2xl text-primary font-semibold tracking-tight block">
                 {{ formatMxn(sub.estimated_next_cycle_total_mxn ?? sub.estimated_total_mxn) }}
               </span>
               <span

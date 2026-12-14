@@ -3,37 +3,37 @@
     <!-- Tarjetas de Resumen KPI -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="theme-card p-5 space-y-1.5">
-        <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+        <span class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
           Total de pedidos
         </span>
-        <span class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-normal">
+        <span class="font-numeric text-2xl sm:text-3xl text-on-surface font-semibold tracking-tight">
           {{ summary.total_orders }}
         </span>
       </div>
 
       <div class="theme-card p-5 space-y-1.5">
-        <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+        <span class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
           Pendientes de pago
         </span>
-        <span class="font-headline-lg text-2xl sm:text-3xl text-primary font-normal">
+        <span class="font-numeric text-2xl sm:text-3xl text-primary font-semibold tracking-tight">
           {{ summary.pending_payment }}
         </span>
       </div>
 
       <div class="theme-card p-5 space-y-1.5">
-        <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+        <span class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
           En proceso / envío
         </span>
-        <span class="font-headline-lg text-2xl sm:text-3xl text-on-surface font-normal">
+        <span class="font-numeric text-2xl sm:text-3xl text-on-surface font-semibold tracking-tight">
           {{ summary.in_progress }}
         </span>
       </div>
 
       <div class="theme-card p-5 space-y-1.5">
-        <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+        <span class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
           Entregados
         </span>
-        <span class="font-headline-lg text-2xl sm:text-3xl text-primary font-normal">
+        <span class="font-numeric text-2xl sm:text-3xl text-primary font-semibold tracking-tight">
           {{ summary.delivered }}
         </span>
       </div>
@@ -118,7 +118,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant/20 pb-4">
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2.5">
-              <h3 class="font-headline-md text-xl text-on-surface font-normal">
+              <h3 class="font-numeric text-xl text-on-surface font-semibold tracking-tight">
                 {{ order.order_number }}
               </h3>
               <span
@@ -137,7 +137,7 @@
             <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
               Total
             </span>
-            <span class="font-headline-md text-2xl text-primary font-normal">
+            <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
               {{ formatMxn(order.financials.grand_total_mxn) }}
             </span>
           </div>

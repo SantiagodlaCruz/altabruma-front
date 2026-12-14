@@ -3,6 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
+  @media (min-width: 1536px) {
+    html {
+      font-size: 17px;
+    }
+  }
+
   body {
     @apply bg-background text-on-surface font-jakarta antialiased selection:bg-primary selection:text-on-primary;
   }
@@ -24,6 +34,13 @@
   .theme-input {
     @apply w-full bg-surface-container-lowest border border-outline-variant/35 rounded px-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-200;
   }
+}
+
+.font-numeric,
+.font-label-numeric {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
 }
 
 .ambient-glow {

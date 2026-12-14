@@ -64,7 +64,7 @@
         </div>
         <div class="pt-3 border-t border-outline-variant/20 flex justify-between items-baseline">
           <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total</span>
-          <span class="font-headline-md text-2xl text-primary font-medium">
+          <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
             {{ formatMxn(pendingCardOrder.order.financials.grand_total_mxn) }}
           </span>
         </div>
@@ -692,7 +692,7 @@
 
           <div class="pt-3 mt-2 border-t border-outline-variant/25 flex justify-between items-baseline">
             <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total a Pagar</span>
-            <span class="font-headline-md text-2xl text-primary font-medium">
+            <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
               {{ formatMxn(cartStore.totals.grand_total_mxn) }}
             </span>
           </div>

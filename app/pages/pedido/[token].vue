@@ -55,7 +55,7 @@
             </div>
 
             <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
-              Folio {{ order.order_number }}
+              Folio <span class="font-numeric font-semibold tracking-tight">{{ order.order_number }}</span>
             </h1>
             <p class="text-xs text-silver-muted">
               Cliente: <strong class="text-on-surface">{{ order.customer.name }}</strong>
@@ -67,7 +67,7 @@
             <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
               Total del Pedido
             </span>
-            <span class="font-headline-lg text-3xl text-primary font-normal">
+            <span class="font-numeric text-3xl font-semibold tracking-tight text-primary">
               {{ formatMxn(order.financials.grand_total_mxn) }}
             </span>
           </div>

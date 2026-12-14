@@ -378,7 +378,7 @@
               </template>
             </span>
             <div class="flex items-baseline gap-2">
-              <span class="font-headline-md text-2xl text-primary font-medium">
+              <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
                 {{ formatMxn(getDisplayUnitPrice(product)) }}
               </span>
               <span

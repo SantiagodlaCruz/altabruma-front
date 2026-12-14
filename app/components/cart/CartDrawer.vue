@@ -288,7 +288,7 @@
             </div>
             <div class="pt-2 border-t border-outline-variant/20 flex justify-between items-baseline">
               <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total</span>
-              <span class="font-headline-md text-xl text-primary font-medium">
+              <span class="font-numeric text-2xl font-semibold tracking-tight text-primary">
                 {{ formatMxn(cartStore.totals.grand_total_mxn) }}
               </span>
             </div>
