@@ -166,6 +166,7 @@ export interface PlaceOrderPayload {
   gateway: 'stripe' | 'mercadopago' | 'cheqpay'
   payment_method_type: PaymentMethodType
   shipping_address: ShippingAddressPayload
+  saved_payment_method_id?: number | null
   customer_notes?: string
   requires_cfdi_invoice?: boolean
   guest_name?: string
@@ -176,6 +177,8 @@ export interface PlaceOrderPayload {
 export interface PlaceOrderPaymentInfo {
   intent_id: string
   status: string
+  mode?: 'stripe' | 'sandbox'
+  has_subscription?: boolean
   client_secret: string | null
   checkout_url: string | null
   spei_clabe: string | null
@@ -209,6 +212,7 @@ export interface OrderPaymentResource {
   uuid: string
   gateway: string
   method_type: string
+  payment_intent_id?: string | null
   status: string
   amount_mxn: number
   spei_clabe: string | null
@@ -226,6 +230,7 @@ export interface OrderResource {
   status: string
   status_label: string
   order_type: string
+  subscription_id?: number | null
   is_guest_order: boolean
   customer: {
     name: string | null
@@ -254,6 +259,13 @@ export interface PlaceOrderResponse {
   order: OrderResource
   public_tracking_token: string
   payment: PlaceOrderPaymentInfo
+}
+
+export interface ConfirmCardPaymentResponse {
+  message: string
+  order: OrderResource
+  subscription_id: number | null
+  subscription_activated: boolean
 }
 
 export interface OrderTrackingResponse {

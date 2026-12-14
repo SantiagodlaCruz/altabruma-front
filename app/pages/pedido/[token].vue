@@ -133,6 +133,17 @@
                   <span class="text-outline uppercase font-label-caps text-[9.5px]">Vigencia</span>
                   <span class="text-silver">{{ formatDate(paymentDetails.expires_at) }}</span>
                 </div>
+                <div v-if="paymentDetails.checkout_url" class="pt-2 border-t border-outline-variant/20">
+                  <a
+                    :href="paymentDetails.checkout_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 text-[11px] text-primary hover:underline"
+                  >
+                    <span>Ver ficha oficial de transferencia en Stripe</span>
+                    <span class="material-symbols-outlined text-xs">open_in_new</span>
+                  </a>
+                </div>
               </div>
             </div>
 
@@ -163,6 +174,15 @@
             </div>
 
             <!-- Tarjeta -->
+            <div v-else-if="order.paid_at || paymentDetails.status === 'succeeded' || paymentDetails.status === 'paid'" class="space-y-2 text-xs text-silver-muted">
+              <p class="text-primary font-medium flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">check_circle</span>
+                <span>Pago con tarjeta confirmado exitosamente (<code class="text-primary">{{ paymentDetails.intent_id || 'Stripe' }}</code>).</span>
+              </p>
+              <p class="text-[11px] text-silver-muted">
+                Tu café entró en preparación con asignación automática de lote fresco.
+              </p>
+            </div>
             <div v-else class="space-y-2 text-xs text-silver-muted">
               <p>
                 Intento de pago generado con tarjeta (<code class="text-primary">{{ paymentDetails.intent_id || 'Stripe' }}</code>).
@@ -362,6 +382,26 @@
             </VeeForm>
           </section>
 
+          <!-- Confirmación de suscripción vinculada -->
+          <section
+            v-if="order.subscription_id && authStore.isAuthenticated"
+            class="theme-card p-6 sm:p-8 space-y-4 border-primary/50 bg-primary/10"
+          >
+            <div class="flex items-center gap-2.5 text-primary">
+              <span class="material-symbols-outlined text-2xl">autorenew</span>
+              <h2 class="font-headline-md text-xl text-on-surface font-normal">
+                Suscripción Activa Vinculada
+              </h2>
+            </div>
+            <p class="text-xs text-silver-muted leading-relaxed">
+              Este pedido activó automáticamente tu entrega programada con cargo recurrente a tu tarjeta. Puedes pausar, cambiar tu frecuencia o administrar tu plan en cualquier momento.
+            </p>
+            <NuxtLink to="/mi-cuenta?tab=suscripciones" class="theme-btn-primary w-full py-3 px-5">
+              <span class="material-symbols-outlined text-base">autorenew</span>
+              <span>Administrar Mi Suscripción</span>
+            </NuxtLink>
+          </section>
+
           <!-- Confirmación cuando ya está autenticado o recién convertido -->
           <section
             v-else-if="conversionSuccess || authStore.isAuthenticated"
@@ -432,28 +472,28 @@ useHead(() => ({
 
 const paymentDetails = computed(() => {
   const fromOrder = order.value?.payments?.[0]
-  if (lastOrderPayment.value) {
-    return lastOrderPayment.value
+  if (fromOrder) {
+    return {
+      intent_id: fromOrder.payment_intent_id || fromOrder.uuid,
+      status: fromOrder.status,
+      client_secret: null,
+      checkout_url: null,
+      spei_clabe: fromOrder.spei_clabe,
+      spei_bank: fromOrder.spei_bank,
+      cash_voucher_reference: fromOrder.cash_voucher_reference,
+      cash_voucher_url: fromOrder.cash_voucher_url,
+      expires_at: fromOrder.expires_at,
+    }
   }
-  if (!fromOrder) return null
-  return {
-    intent_id: fromOrder.uuid,
-    status: fromOrder.status,
-    client_secret: null,
-    checkout_url: null,
-    spei_clabe: fromOrder.spei_clabe,
-    spei_bank: fromOrder.spei_bank,
-    cash_voucher_reference: fromOrder.cash_voucher_reference,
-    cash_voucher_url: fromOrder.cash_voucher_url,
-    expires_at: fromOrder.expires_at,
-  }
+  return lastOrderPayment.value
 })
 
 const paymentStatusLabel = computed(() => {
   const status = paymentDetails.value?.status
   if (!status) return 'Pendiente'
-  if (status === 'paid') return 'Pagado'
-  if (status === 'requires_action') return 'Pendiente de confirmación'
+  if (status === 'succeeded' || status === 'paid' || order.value?.paid_at) return 'Pagado'
+  if (status === 'requires_customer_action' || status === 'requires_action') return 'Pendiente de confirmación'
+  if (status === 'failed') return 'Rechazado'
   return 'Pendiente de pago'
 })
 

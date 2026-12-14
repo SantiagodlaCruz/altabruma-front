@@ -24,8 +24,55 @@
       </div>
     </div>
 
+    <!-- Panel de Confirmación de Tarjeta (Stripe Elements / Sandbox) -->
+    <div v-if="pendingCardOrder" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+      <div class="lg:col-span-7">
+        <StripeCardPaymentPanel
+          :order-number="pendingCardOrder.order.order_number"
+          :public-tracking-token="pendingCardOrder.public_tracking_token"
+          :payment-intent-id="pendingCardOrder.payment.intent_id"
+          :client-secret="pendingCardOrder.payment.client_secret"
+          :amount-mxn="pendingCardOrder.order.financials.grand_total_mxn"
+          :mode="pendingCardOrder.payment.mode"
+          :has-subscription="pendingCardOrder.payment.has_subscription"
+          :saved-cards="savedCards"
+          :selected-saved-card-id="selectedSavedCardId"
+          @confirmed="handleCardPaymentConfirmed"
+        />
+      </div>
+
+      <aside class="lg:col-span-5 theme-card p-6 sm:p-8 space-y-4 text-xs">
+        <div class="border-b border-outline-variant/20 pb-3 flex items-center justify-between">
+          <h2 class="font-headline-md text-xl text-on-surface font-normal">Resumen del Pedido</h2>
+          <span class="font-label-numeric text-primary font-semibold">{{ pendingCardOrder.order.order_number }}</span>
+        </div>
+        <div class="flex justify-between text-silver-muted">
+          <span>Subtotal</span>
+          <span class="font-label-numeric text-on-surface">{{ formatMxn(pendingCardOrder.order.financials.subtotal_mxn) }}</span>
+        </div>
+        <div class="flex justify-between text-silver-muted">
+          <span>Envío</span>
+          <span class="font-label-numeric text-on-surface">
+            {{ pendingCardOrder.order.financials.shipping_total_mxn === 0 ? 'Gratis' : formatMxn(pendingCardOrder.order.financials.shipping_total_mxn) }}
+          </span>
+        </div>
+        <div class="flex justify-between text-silver-muted">
+          <span>Impuestos (Productos + Envío)</span>
+          <span class="font-label-numeric text-on-surface">
+            {{ formatMxn(pendingCardOrder.order.financials.items_tax_total_mxn + pendingCardOrder.order.financials.shipping_tax_mxn) }}
+          </span>
+        </div>
+        <div class="pt-3 border-t border-outline-variant/20 flex justify-between items-baseline">
+          <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total</span>
+          <span class="font-headline-md text-2xl text-primary font-medium">
+            {{ formatMxn(pendingCardOrder.order.financials.grand_total_mxn) }}
+          </span>
+        </div>
+      </aside>
+    </div>
+
     <!-- Cargando bolsa -->
-    <div v-if="cartStore.isLoading && cartStore.isEmpty" class="theme-card p-10 text-center text-sm text-silver-muted">
+    <div v-else-if="cartStore.isLoading && cartStore.isEmpty" class="theme-card p-10 text-center text-sm text-silver-muted">
       Cargando tu bolsa de compras...
     </div>
 
@@ -496,11 +543,11 @@
           >
             <span class="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">credit_card</span>
             <p class="leading-relaxed">
-              Tu pedido incluye una <strong>suscripción recurrente</strong>. Por seguridad y cobros automáticos, solo se admite pago con <strong>tarjeta de crédito o débito</strong> (SPEI y OXXO no están disponibles).
+              Tu pedido incluye una <strong>suscripción recurrente</strong>. Por seguridad y cobros automáticos, solo se admite pago con <strong>tarjeta de crédito o débito</strong> (transferencia SPEI no disponible).
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               v-for="method in paymentMethods"
               :key="method.type"
@@ -527,6 +574,33 @@
                 }}
               </span>
             </button>
+          </div>
+
+          <!-- Selector de tarjeta guardada si paga con tarjeta autenticado -->
+          <div
+            v-if="paymentMethodType === 'card' && authStore.isAuthenticated"
+            class="pt-3 border-t border-outline-variant/20 space-y-2.5"
+          >
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                Tarjeta para el cargo
+              </span>
+              <NuxtLink to="/mi-cuenta?tab=tarjetas" class="text-[11px] text-primary hover:underline">
+                Gestionar tarjetas
+              </NuxtLink>
+            </div>
+
+            <select v-if="savedCards.length > 0" v-model="selectedSavedCardId" class="theme-input text-xs">
+              <option v-for="card in savedCards" :key="card.id" :value="card.id">
+                {{ (card.card_brand || 'TARJETA').toUpperCase() }} &bull;&bull;&bull;&bull; {{ card.card_last_four }}
+                (Vence {{ String(card.exp_month ?? '--').padStart(2, '0') }}/{{ String(card.exp_year ?? '----').slice(-2) }})
+              </option>
+              <option :value="null">Usar otra tarjeta en el siguiente paso</option>
+            </select>
+
+            <p v-else class="text-[11px] text-silver-muted">
+              Capturarás los datos de tu tarjeta de forma segura en el siguiente paso.
+            </p>
           </div>
         </section>
 
@@ -634,8 +708,11 @@ import {
   Field as VeeField,
   Form as VeeForm,
 } from 'vee-validate'
+import StripeCardPaymentPanel from '~/components/checkout/StripeCardPaymentPanel.vue'
 import { createCheckoutSchema, MEXICAN_STATES } from '~/schemas/checkout'
 import type {
+  ConfirmCardPaymentResponse,
+  CustomerPaymentMethod,
   PaymentMethodType,
   PlaceOrderPaymentInfo,
   PlaceOrderPayload,
@@ -657,7 +734,10 @@ const cartStore = useCartStore()
 
 const isSubmitting = ref(false)
 const generalError = ref<string | null>(null)
-const paymentMethodType = ref<PaymentMethodType>('spei_transfer')
+const paymentMethodType = ref<PaymentMethodType>('card')
+const savedCards = ref<CustomerPaymentMethod[]>([])
+const selectedSavedCardId = ref<number | null>(null)
+const pendingCardOrder = ref<PlaceOrderResponse | null>(null)
 
 const cartHasSubscription = computed(() =>
   cartStore.lines.some((line) => Boolean(line.is_subscription))
@@ -703,12 +783,6 @@ const paymentMethods: Array<{
     label: 'Transferencia SPEI',
     subtitle: 'CLABE única referenciada',
     icon: 'account_balance',
-  },
-  {
-    type: 'cash_voucher',
-    label: 'OXXO / Efectivo',
-    subtitle: 'Ficha de pago de 14 dígitos',
-    icon: 'receipt_long',
   },
 ]
 
@@ -843,6 +917,41 @@ function formatMxn(value: number): string {
   }).format(value)
 }
 
+async function loadSavedCards() {
+  if (!authStore.isAuthenticated) {
+    savedCards.value = []
+    selectedSavedCardId.value = null
+    return
+  }
+
+  try {
+    const res = await api.get<{ payment_methods: CustomerPaymentMethod[] }>('/account/payment-methods')
+    savedCards.value = res?.payment_methods ?? []
+    const def = savedCards.value.find((c) => c.is_default) ?? savedCards.value[0]
+    selectedSavedCardId.value = def?.id ?? null
+  } catch {
+    savedCards.value = []
+  }
+}
+
+onMounted(() => {
+  void loadSavedCards()
+})
+
+async function handleCardPaymentConfirmed(_res: ConfirmCardPaymentResponse) {
+  const token = pendingCardOrder.value?.public_tracking_token
+  pendingCardOrder.value = null
+  cartStore.clearLocalCart()
+
+  if (authStore.isAuthenticated) {
+    await authStore.fetchUser()
+  }
+
+  if (token) {
+    await router.push(`/pedido/${token}`)
+  }
+}
+
 async function onSubmit(values: any, { setErrors }: any) {
   generalError.value = null
 
@@ -864,6 +973,8 @@ async function onSubmit(values: any, { setErrors }: any) {
     const payload: PlaceOrderPayload = {
       gateway: 'stripe',
       payment_method_type: paymentMethodType.value,
+      saved_payment_method_id:
+        paymentMethodType.value === 'card' ? selectedSavedCardId.value : undefined,
       requires_cfdi_invoice: false,
       customer_notes: values.customer_notes || undefined,
       shipping_address: {
@@ -892,8 +1003,14 @@ async function onSubmit(values: any, { setErrors }: any) {
     const response = await api.post<PlaceOrderResponse>('/checkout/place-order', payload)
 
     lastOrderPayment.value = response.payment
-    cartStore.clearLocalCart()
 
+    if (paymentMethodType.value === 'card') {
+      pendingCardOrder.value = response
+      cartStore.clearLocalCart()
+      return
+    }
+
+    cartStore.clearLocalCart()
     await router.push(`/pedido/${response.public_tracking_token}`)
   } catch (err: any) {
     generalError.value = applyLaravelErrors(err, setErrors)
