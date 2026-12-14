@@ -1,0 +1,1041 @@
+<template>
+  <div class="max-w-7xl mx-auto px-6 md:px-12 py-10 md:py-14 space-y-8">
+    <!-- Barra de subnavegación Admin -->
+    <AdminNavBar />
+
+    <!-- 1. Cabecera y KPIs -->
+    <section class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-5">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 border border-primary/35 text-primary font-label-caps text-[10px] uppercase tracking-[0.18em] font-semibold">
+            <span class="material-symbols-outlined text-sm">admin_panel_settings</span>
+            <span>Panel de Administración</span>
+          </div>
+          <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
+            Gestión de Pedidos
+          </h1>
+          <p class="text-xs text-silver-muted">
+            Supervisa pagos, confirma transferencias SPEI, actualiza estados operativos y registra guías de envío.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          :disabled="isLoadingList"
+          class="theme-btn-secondary px-5 py-2.5 text-xs shrink-0"
+          @click="fetchOrders(currentPage)"
+        >
+          <span class="material-symbols-outlined text-base" :class="isLoadingList ? 'animate-spin' : ''">
+            refresh
+          </span>
+          <span>{{ isLoadingList ? 'Actualizando...' : 'Actualizar' }}</span>
+        </button>
+      </div>
+
+      <!-- 5 Tarjetas KPI -->
+      <div v-if="summary" class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="theme-card p-5 space-y-1.5">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+            Total Pedidos
+          </span>
+          <span class="font-headline-lg text-2xl text-on-surface block">
+            {{ summary.total_orders }}
+          </span>
+        </div>
+
+        <div class="theme-card p-5 space-y-1.5">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+            Pendientes de Pago
+          </span>
+          <span class="font-headline-lg text-2xl text-primary block">
+            {{ summary.pending_payment }}
+          </span>
+        </div>
+
+        <div class="theme-card p-5 space-y-1.5">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+            En Preparación
+          </span>
+          <span class="font-headline-lg text-2xl text-on-surface block">
+            {{ summary.in_progress }}
+          </span>
+        </div>
+
+        <div class="theme-card p-5 space-y-1.5">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+            Enviados / Entregados
+          </span>
+          <span class="font-headline-lg text-2xl text-on-surface block">
+            {{ summary.shipped + summary.delivered }}
+          </span>
+        </div>
+
+        <div class="theme-card p-5 space-y-1.5 col-span-2 lg:col-span-1 border-primary/35">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-primary block">
+            Ingresos Confirmados
+          </span>
+          <span class="font-headline-lg text-2xl text-primary block">
+            {{ formatMxn(summary.gross_revenue_paid_mxn) }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Filtros y Búsqueda -->
+    <section class="theme-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <!-- Buscador -->
+        <form class="flex flex-1 gap-2" @submit.prevent="applyFilters">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2">
+              search
+            </span>
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Buscar por folio (ALT-2026-...), cliente o correo..."
+              class="theme-input pl-10 pr-10 text-xs"
+            />
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface"
+              aria-label="Limpiar búsqueda"
+              @click="clearSearch"
+            >
+              <span class="material-symbols-outlined text-base">close</span>
+            </button>
+          </div>
+
+          <button type="submit" class="theme-btn-primary px-5 py-2.5 text-xs shrink-0">
+            Buscar
+          </button>
+        </form>
+
+        <!-- Selector Método de Pago -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+            Pago:
+          </span>
+          <select
+            v-model="selectedPaymentMethod"
+            class="theme-input text-xs py-2.5 min-w-[165px]"
+            @change="applyFilters"
+          >
+            <option value="">Todos los métodos</option>
+            <option value="card">Tarjeta</option>
+            <option value="spei_transfer">Transferencia SPEI</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Pills de Estado -->
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button
+          v-for="tab in statusFilterTabs"
+          :key="tab.value"
+          type="button"
+          class="px-3.5 py-1.5 rounded-full border font-label-caps text-[10px] uppercase tracking-wider transition-colors"
+          :class="
+            selectedStatus === tab.value
+              ? 'bg-primary text-on-primary border-primary font-semibold'
+              : 'bg-surface-container-lowest text-silver-muted border-outline-variant/30 hover:border-outline hover:text-on-surface'
+          "
+          @click="selectStatusTab(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Error de lista -->
+    <div
+      v-if="listError"
+      class="rounded-lg p-4 bg-error-container/30 border border-error/40 text-error text-xs flex items-center gap-2.5"
+    >
+      <span class="material-symbols-outlined text-base">error</span>
+      <span>{{ listError }}</span>
+    </div>
+
+    <!-- 3. Tabla de Pedidos -->
+    <section class="theme-card overflow-hidden">
+      <div v-if="isLoadingList" class="p-12 text-center text-sm text-silver-muted">
+        Cargando pedidos...
+      </div>
+
+      <div v-else-if="orders.length === 0" class="p-12 text-center space-y-2">
+        <span class="material-symbols-outlined text-4xl text-outline">inbox</span>
+        <p class="text-sm text-on-surface">No hay pedidos que coincidan con los filtros actuales.</p>
+        <p class="text-xs text-silver-muted">Prueba limpiar la búsqueda o cambiar el estado seleccionado.</p>
+      </div>
+
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[10px] uppercase tracking-wider text-outline">
+              <th class="py-3.5 px-5">Folio y Fecha</th>
+              <th class="py-3.5 px-5">Cliente</th>
+              <th class="py-3.5 px-5">Pago</th>
+              <th class="py-3.5 px-5">Estado</th>
+              <th class="py-3.5 px-5 text-right">Total MXN</th>
+              <th class="py-3.5 px-5 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/15 text-xs">
+            <tr
+              v-for="row in orders"
+              :key="row.id"
+              class="hover:bg-surface-container-high/35 transition-colors"
+            >
+              <td class="py-4 px-5 align-top">
+                <div class="font-label-numeric font-semibold text-on-surface">
+                  {{ row.order_number }}
+                </div>
+                <div class="text-[11px] text-silver-muted mt-0.5">
+                  {{ row.created_at ? formatDateTime(row.created_at) : '—' }}
+                </div>
+                <div class="text-[10.5px] text-outline mt-0.5">
+                  {{ row.items_count }} {{ row.items_count === 1 ? 'artículo' : 'artículos' }}
+                </div>
+              </td>
+
+              <td class="py-4 px-5 align-top">
+                <div class="font-medium text-on-surface">
+                  {{ row.customer.name || 'Sin nombre' }}
+                </div>
+                <div class="text-[11px] text-silver-muted">
+                  {{ row.customer.email || '—' }}
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                  <span
+                    v-if="row.is_guest_order"
+                    class="px-2 py-0.5 rounded bg-surface-container-highest text-[9.5px] font-label-caps uppercase tracking-wider text-silver border border-outline-variant/25"
+                  >
+                    Invitado
+                  </span>
+                  <span
+                    v-if="row.has_subscription_items || row.subscription_id"
+                    class="px-2 py-0.5 rounded bg-primary/15 text-[9.5px] font-label-caps uppercase tracking-wider text-primary border border-primary/35 font-semibold"
+                  >
+                    Suscripción
+                  </span>
+                </div>
+              </td>
+
+              <td class="py-4 px-5 align-top">
+                <template v-if="row.payment_summary">
+                  <div class="text-on-surface font-medium">
+                    {{ formatPaymentMethod(row.payment_summary.method_type) }}
+                  </div>
+                  <span
+                    class="inline-block mt-1 px-2 py-0.5 rounded text-[9.5px] font-label-caps uppercase tracking-wider border"
+                    :class="paymentBadgeClasses(row.payment_summary.status)"
+                  >
+                    {{ formatPaymentStatus(row.payment_summary.status) }}
+                  </span>
+                </template>
+                <span v-else class="text-outline">Sin pago</span>
+              </td>
+
+              <td class="py-4 px-5 align-top">
+                <span
+                  class="inline-flex items-center px-2.5 py-1 rounded-full border font-label-caps text-[9.5px] uppercase tracking-wider font-semibold"
+                  :class="orderStatusClasses(row.status)"
+                >
+                  {{ row.status_label }}
+                </span>
+                <div v-if="row.latest_shipment" class="text-[10.5px] text-silver-muted mt-1.5">
+                  {{ row.latest_shipment.carrier_name }}:
+                  <span class="text-on-surface">{{ row.latest_shipment.tracking_number }}</span>
+                </div>
+              </td>
+
+              <td class="py-4 px-5 align-top text-right">
+                <span class="font-label-numeric font-semibold text-primary text-sm">
+                  {{ formatMxn(row.grand_total_mxn) }}
+                </span>
+              </td>
+
+              <td class="py-4 px-5 align-top text-right">
+                <button
+                  type="button"
+                  class="theme-btn-secondary px-4 py-2 text-[11px]"
+                  @click="openOrderDetail(row.id)"
+                >
+                  <span class="material-symbols-outlined text-sm text-primary">manage_search</span>
+                  <span>Gestionar</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      <div
+        v-if="meta && meta.last_page > 1"
+        class="px-5 py-4 border-t border-outline-variant/20 bg-surface-container-lowest/60 flex items-center justify-between text-xs"
+      >
+        <span class="text-silver-muted">
+          Página <strong class="text-on-surface">{{ meta.current_page }}</strong> de
+          <strong class="text-on-surface">{{ meta.last_page }}</strong> ({{ meta.total }} pedidos)
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="meta.current_page <= 1 || isLoadingList"
+            class="theme-btn-secondary px-3.5 py-1.5 text-[11px] disabled:opacity-40"
+            @click="fetchOrders(meta.current_page - 1)"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            :disabled="meta.current_page >= meta.last_page || isLoadingList"
+            class="theme-btn-secondary px-3.5 py-1.5 text-[11px] disabled:opacity-40"
+            @click="fetchOrders(meta.current_page + 1)"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Drawer Lateral de Gestión de Pedido -->
+    <Teleport to="body">
+      <div
+        v-if="isDrawerOpen"
+        class="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm"
+        aria-hidden="true"
+        @click="closeDrawer"
+      />
+
+      <aside
+        v-if="isDrawerOpen"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detalle y gestión de pedido"
+        class="fixed inset-y-0 right-0 z-[80] w-full max-w-2xl bg-surface-container-low border-l border-outline-variant/30 shadow-2xl flex flex-col"
+      >
+        <!-- Header del Drawer -->
+        <div class="p-6 border-b border-outline-variant/20 bg-surface-container-lowest/80 flex items-start justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-label-caps text-[10px] uppercase tracking-[0.18em] text-primary">
+                Gestión Operativa
+              </span>
+              <span
+                v-if="selectedOrder"
+                class="px-2.5 py-0.5 rounded-full border font-label-caps text-[9.5px] uppercase tracking-wider font-semibold"
+                :class="orderStatusClasses(selectedOrder.status)"
+              >
+                {{ selectedOrder.status_label }}
+              </span>
+            </div>
+            <h2 class="font-headline-md text-2xl text-on-surface font-normal truncate">
+              {{ selectedOrder ? `Folio ${selectedOrder.order_number}` : 'Cargando pedido...' }}
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              v-if="selectedOrder"
+              type="button"
+              class="theme-btn-secondary px-3 py-2 text-[11px]"
+              @click="copyPublicTrackingLink(selectedOrder.public_tracking_token)"
+            >
+              <span class="material-symbols-outlined text-sm text-primary">content_copy</span>
+              <span>{{ copiedLink ? 'Copiado' : 'Link de seguimiento' }}</span>
+            </button>
+            <button
+              type="button"
+              class="w-9 h-9 rounded-lg border border-outline-variant/30 flex items-center justify-center text-silver hover:text-on-surface hover:border-outline"
+              aria-label="Cerrar panel"
+              @click="closeDrawer"
+            >
+              <span class="material-symbols-outlined text-lg">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Contenido scrollable del Drawer -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+          <div v-if="isLoadingDetail" class="py-12 text-center text-silver-muted">
+            Cargando detalle completo del pedido...
+          </div>
+
+          <template v-else-if="selectedOrder">
+            <!-- Mensajes de feedback -->
+            <div
+              v-if="drawerSuccess"
+              class="rounded-lg p-3.5 bg-primary/15 border border-primary/40 text-primary flex items-center gap-2"
+            >
+              <span class="material-symbols-outlined text-base shrink-0">check_circle</span>
+              <span>{{ drawerSuccess }}</span>
+            </div>
+
+            <div
+              v-if="drawerError"
+              class="rounded-lg p-3.5 bg-error-container/30 border border-error/45 text-error flex items-center gap-2"
+            >
+              <span class="material-symbols-outlined text-base shrink-0">error</span>
+              <span>{{ drawerError }}</span>
+            </div>
+
+            <!-- Datos Cliente + Dirección -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="theme-card p-4 space-y-2">
+                <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                  Cliente y Pago
+                </span>
+                <p class="font-semibold text-on-surface">{{ selectedOrder.customer.name || 'Sin nombre' }}</p>
+                <p class="text-silver-muted">{{ selectedOrder.customer.email || '—' }}</p>
+                <p v-if="selectedOrder.customer.phone" class="text-silver-muted">
+                  Tel: {{ selectedOrder.customer.phone }}
+                </p>
+                <div v-if="selectedOrder.payments.length" class="pt-2 border-t border-outline-variant/15 space-y-1">
+                  <p class="text-on-surface">
+                    Método: <strong>{{ formatPaymentMethod(selectedOrder.payments[0]!.method_type) }}</strong>
+                    ({{ formatPaymentStatus(selectedOrder.payments[0]!.status) }})
+                  </p>
+                  <p v-if="selectedOrder.payments[0]!.spei_clabe" class="text-[11px] text-primary font-mono">
+                    CLABE: {{ selectedOrder.payments[0]!.spei_clabe }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="theme-card p-4 space-y-1.5">
+                <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                  Dirección de Entrega
+                </span>
+                <p class="font-semibold text-on-surface">
+                  {{ selectedOrder.shipping_address.recipient_name }}
+                </p>
+                <p class="text-silver-muted">
+                  Tel: {{ selectedOrder.shipping_address.recipient_phone }}
+                </p>
+                <p class="text-silver-muted leading-relaxed">
+                  {{ selectedOrder.shipping_address.street }} {{ selectedOrder.shipping_address.ext_number }}
+                  <span v-if="selectedOrder.shipping_address.int_number">
+                    , Int. {{ selectedOrder.shipping_address.int_number }}
+                  </span>
+                  <br />
+                  Col. {{ selectedOrder.shipping_address.neighborhood }}, CP {{ selectedOrder.shipping_address.postal_code }}
+                  <br />
+                  {{ selectedOrder.shipping_address.city }}, {{ selectedOrder.shipping_address.state_name }}
+                </p>
+                <p v-if="selectedOrder.customer_notes" class="pt-1.5 text-primary italic">
+                  Nota cliente: "{{ selectedOrder.customer_notes }}"
+                </p>
+              </div>
+            </div>
+
+            <!-- Artículos y Desglose -->
+            <div class="theme-card p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2.5">
+                <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                  Artículos Solicitados
+                </span>
+                <span class="font-label-numeric font-semibold text-primary">
+                  Total: {{ formatMxn(selectedOrder.financials.grand_total_mxn) }}
+                </span>
+              </div>
+
+              <div class="space-y-2.5">
+                <div
+                  v-for="item in selectedOrder.items"
+                  :key="item.id"
+                  class="flex items-start justify-between gap-3 py-2 border-b border-outline-variant/15 last:border-b-0"
+                >
+                  <div class="space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-medium text-on-surface">
+                        {{ item.quantity }}&times; {{ item.product_name }}
+                      </span>
+                      <span
+                        v-if="item.is_subscription"
+                        class="px-2 py-0.5 rounded bg-primary/15 text-primary text-[9px] font-label-caps uppercase tracking-wider font-semibold"
+                      >
+                        Suscripción ({{ item.subscription_interval_days }}d)
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-silver-muted">
+                      {{ item.variant_label }}
+                      <span v-if="item.grind_type"> &bull; {{ item.grind_type }}</span>
+                    </p>
+                    <p v-if="item.assigned_batch" class="text-[10.5px] text-primary">
+                      Lote asignado: {{ item.assigned_batch.batch_code }}
+                    </p>
+                  </div>
+
+                  <div class="text-right shrink-0">
+                    <span class="font-label-numeric font-semibold text-on-surface block">
+                      {{ formatMxn(item.line_total_mxn) }}
+                    </span>
+                    <span class="text-[10px] text-outline">
+                      {{ item.tax_rate === 0 ? 'IVA 0%' : `IVA ${item.tax_rate}%` }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-outline-variant/20 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                <div>
+                  <span class="text-outline block">Subtotal</span>
+                  <strong class="text-on-surface">{{ formatMxn(selectedOrder.financials.subtotal_mxn) }}</strong>
+                </div>
+                <div>
+                  <span class="text-outline block">Descuento</span>
+                  <strong class="text-primary">-{{ formatMxn(selectedOrder.financials.discount_total_mxn) }}</strong>
+                </div>
+                <div>
+                  <span class="text-outline block">Envío</span>
+                  <strong class="text-on-surface">
+                    {{ selectedOrder.financials.shipping_total_mxn === 0 ? 'Gratis' : formatMxn(selectedOrder.financials.shipping_total_mxn) }}
+                  </strong>
+                </div>
+                <div>
+                  <span class="text-outline block">Impuestos</span>
+                  <strong class="text-on-surface">
+                    {{ formatMxn(selectedOrder.financials.items_tax_total_mxn + selectedOrder.financials.shipping_tax_mxn) }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Formulario: Actualizar Estado Operativo -->
+            <form class="theme-card p-5 space-y-4 border-primary/30" @submit.prevent="submitStatusUpdate">
+              <div class="border-b border-outline-variant/20 pb-2.5">
+                <span class="font-label-caps text-[10px] uppercase tracking-wider text-primary block">
+                  Operación
+                </span>
+                <h3 class="font-headline-md text-lg text-on-surface font-normal">
+                  Actualizar Estado del Pedido
+                </h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1.5">
+                  <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                    Nuevo Estado
+                  </label>
+                  <select v-model="statusForm.status" class="theme-input text-xs">
+                    <option v-for="opt in orderStatusOptions" :key="opt.value" :value="opt.value">
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="flex items-end pb-2">
+                  <label class="inline-flex items-center gap-2 cursor-pointer text-silver select-none">
+                    <input
+                      v-model="statusForm.is_visible_to_customer"
+                      type="checkbox"
+                      class="rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary"
+                    />
+                    <span>Visible en seguimiento del cliente</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                  Comentario / Motivo (Opcional)
+                </label>
+                <input
+                  v-model="statusForm.comment"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Ej. Pago SPEI confirmado / En proceso de tueste fresco..."
+                  class="theme-input text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                :disabled="isUpdatingStatus"
+                class="theme-btn-primary px-6 py-2.5 text-xs"
+              >
+                <span class="material-symbols-outlined text-base">save</span>
+                <span>{{ isUpdatingStatus ? 'Guardando...' : 'Guardar Estado' }}</span>
+              </button>
+            </form>
+
+            <!-- Formulario: Registrar Guía de Envío / Entrega Local -->
+            <form class="theme-card p-5 space-y-4" @submit.prevent="submitManualShipment">
+              <div class="border-b border-outline-variant/20 pb-2.5">
+                <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline block">
+                  Logística
+                </span>
+                <h3 class="font-headline-md text-lg text-on-surface font-normal">
+                  Registrar Guía de Envío o Entrega Local
+                </h3>
+              </div>
+
+              <!-- Guías ya registradas -->
+              <div v-if="selectedOrder.shipments.length" class="space-y-2">
+                <div
+                  v-for="ship in selectedOrder.shipments"
+                  :key="ship.id"
+                  class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div class="space-y-0.5">
+                    <p class="font-semibold text-on-surface">
+                      {{ ship.carrier_name }} &bull; <code class="text-primary">{{ ship.tracking_number }}</code>
+                    </p>
+                    <p class="text-[11px] text-silver-muted">
+                      {{ ship.provider_label }} &bull; {{ ship.status_label }}
+                    </p>
+                  </div>
+                  <a
+                    v-if="ship.tracking_url"
+                    :href="ship.tracking_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[11px] text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Rastrear</span>
+                    <span class="material-symbols-outlined text-xs">open_in_new</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1.5">
+                  <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                    Modalidad
+                  </label>
+                  <select v-model="shipmentForm.provider_type" class="theme-input text-xs">
+                    <option value="manual_external_platform">Paquetería Externa (DHL, Estafeta, FedEx...)</option>
+                    <option value="local_own_delivery">Entrega Local Propia</option>
+                  </select>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                    Paquetería / Mensajería
+                  </label>
+                  <input
+                    v-model="shipmentForm.carrier_name"
+                    type="text"
+                    required
+                    maxlength="80"
+                    placeholder="Estafeta / DHL / Reparto Local"
+                    class="theme-input text-xs"
+                  />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                    Número de Guía o Referencia
+                  </label>
+                  <input
+                    v-model="shipmentForm.tracking_number"
+                    type="text"
+                    required
+                    maxlength="120"
+                    placeholder="Ej. EST1234567890"
+                    class="theme-input text-xs"
+                  />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                    URL de Rastreo (Opcional)
+                  </label>
+                  <input
+                    v-model="shipmentForm.tracking_url"
+                    type="url"
+                    maxlength="500"
+                    placeholder="https://..."
+                    class="theme-input text-xs"
+                  />
+                </div>
+              </div>
+
+              <label class="inline-flex items-center gap-2 cursor-pointer text-silver select-none">
+                <input
+                  v-model="shipmentForm.mark_as_shipped"
+                  type="checkbox"
+                  class="rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary"
+                />
+                <span>Marcar pedido automáticamente como <strong>Enviado</strong></span>
+              </label>
+
+              <div>
+                <button
+                  type="submit"
+                  :disabled="isCreatingShipment"
+                  class="theme-btn-secondary px-5 py-2.5 text-xs"
+                >
+                  <span class="material-symbols-outlined text-base text-primary">local_shipping</span>
+                  <span>{{ isCreatingShipment ? 'Registrando...' : 'Registrar Guía de Envío' }}</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Notas Internas -->
+            <form class="theme-card p-5 space-y-3" @submit.prevent="submitInternalNotes">
+              <label class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                Notas Internas de Administración (Solo equipo)
+              </label>
+              <textarea
+                v-model="internalNotes"
+                rows="2"
+                maxlength="2000"
+                placeholder="Anotaciones privadas sobre tueste, empaque o seguimiento con el cliente..."
+                class="theme-input text-xs"
+              />
+              <button
+                type="submit"
+                :disabled="isSavingNotes"
+                class="theme-btn-secondary px-4 py-2 text-[11px]"
+              >
+                {{ isSavingNotes ? 'Guardando...' : 'Guardar Nota Interna' }}
+              </button>
+            </form>
+
+            <!-- Bitácora de Estados -->
+            <div class="theme-card p-5 space-y-3">
+              <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline block">
+                Bitácora de Movimientos
+              </span>
+              <div v-if="selectedOrder.status_histories.length === 0" class="text-silver-muted">
+                Sin movimientos registrados aún.
+              </div>
+              <div v-else class="space-y-2.5">
+                <div
+                  v-for="entry in selectedOrder.status_histories"
+                  :key="entry.id"
+                  class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/20 space-y-1"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-semibold text-primary">
+                      {{ entry.new_status_label }}
+                    </span>
+                    <span class="text-[10.5px] text-outline">
+                      {{ entry.created_at ? formatDateTime(entry.created_at) : '—' }}
+                    </span>
+                  </div>
+                  <p v-if="entry.comment" class="text-on-surface">{{ entry.comment }}</p>
+                  <div class="flex flex-wrap items-center gap-3 text-[10.5px] text-silver-muted">
+                    <span>{{ entry.is_visible_to_customer ? 'Visible para cliente' : 'Solo interno' }}</span>
+                    <span v-if="entry.changed_by">Por: {{ entry.changed_by.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </aside>
+    </Teleport>
+  </div>
+</template>
+
+<script setup lang="ts">
+import AdminNavBar from '~/components/admin/AdminNavBar.vue'
+import type {
+  AdminOrderDetail,
+  AdminOrderListItem,
+  AdminOrderSummary,
+  AdminOrdersResponse,
+  PaginationMeta,
+} from '~/types/shop'
+
+definePageMeta({
+  middleware: ['admin'],
+})
+
+useHead({
+  title: 'Panel Admin · Gestión de Pedidos · ALTABRUMA',
+})
+
+const api = useApi()
+
+const isLoadingList = ref(true)
+const isLoadingDetail = ref(false)
+const listError = ref<string | null>(null)
+const drawerSuccess = ref<string | null>(null)
+const drawerError = ref<string | null>(null)
+
+const orders = ref<AdminOrderListItem[]>([])
+const summary = ref<AdminOrderSummary | null>(null)
+const meta = ref<PaginationMeta | null>(null)
+const currentPage = ref(1)
+
+const searchQuery = ref('')
+const selectedStatus = ref('')
+const selectedPaymentMethod = ref('')
+
+const isDrawerOpen = ref(false)
+const selectedOrder = ref<AdminOrderDetail | null>(null)
+const copiedLink = ref(false)
+
+const isUpdatingStatus = ref(false)
+const isCreatingShipment = ref(false)
+const isSavingNotes = ref(false)
+
+const statusForm = reactive({
+  status: 'payment_confirmed',
+  comment: '',
+  is_visible_to_customer: true,
+})
+
+const shipmentForm = reactive({
+  provider_type: 'manual_external_platform',
+  carrier_name: '',
+  tracking_number: '',
+  tracking_url: '',
+  mark_as_shipped: true,
+})
+
+const internalNotes = ref('')
+
+const statusFilterTabs = [
+  { value: '', label: 'Todos' },
+  { value: 'pending_payment', label: 'Pendiente de Pago' },
+  { value: 'payment_confirmed', label: 'Pago Confirmado' },
+  { value: 'in_roasting_grind', label: 'En Preparación' },
+  { value: 'ready_for_pickup', label: 'Listo Local' },
+  { value: 'shipped', label: 'Enviado' },
+  { value: 'delivered', label: 'Entregado' },
+  { value: 'cancelled', label: 'Cancelado' },
+]
+
+const orderStatusOptions = [
+  { value: 'pending_payment', label: 'Pendiente de Pago' },
+  { value: 'payment_confirmed', label: 'Pago Confirmado' },
+  { value: 'in_roasting_grind', label: 'En Preparación / Tueste y Molienda' },
+  { value: 'ready_for_pickup', label: 'Listo para Entrega Local' },
+  { value: 'shipped', label: 'Enviado' },
+  { value: 'delivered', label: 'Entregado' },
+  { value: 'cancelled', label: 'Cancelado' },
+  { value: 'refunded', label: 'Reembolsado' },
+]
+
+async function fetchOrders(page = 1) {
+  isLoadingList.value = true
+  listError.value = null
+  currentPage.value = page
+
+  try {
+    const params = new URLSearchParams()
+    params.set('page', String(page))
+    params.set('per_page', '15')
+
+    if (selectedStatus.value) params.set('status', selectedStatus.value)
+    if (selectedPaymentMethod.value) params.set('payment_method_type', selectedPaymentMethod.value)
+    if (searchQuery.value.trim()) params.set('search', searchQuery.value.trim())
+
+    const res = await api.get<AdminOrdersResponse>(`/admin/orders?${params.toString()}`)
+    orders.value = res.orders
+    meta.value = res.meta
+    summary.value = res.summary
+  } catch (err: any) {
+    listError.value = err?.data?.message || 'No se pudieron cargar los pedidos.'
+  } finally {
+    isLoadingList.value = false
+  }
+}
+
+function selectStatusTab(statusValue: string) {
+  selectedStatus.value = statusValue
+  void fetchOrders(1)
+}
+
+function applyFilters() {
+  void fetchOrders(1)
+}
+
+function clearSearch() {
+  searchQuery.value = ''
+  void fetchOrders(1)
+}
+
+async function openOrderDetail(orderId: number) {
+  isDrawerOpen.value = true
+  isLoadingDetail.value = true
+  drawerSuccess.value = null
+  drawerError.value = null
+
+  try {
+    const res = await api.get<{ order: AdminOrderDetail }>(`/admin/orders/${orderId}`)
+    syncSelectedOrder(res.order)
+  } catch (err: any) {
+    drawerError.value = err?.data?.message || 'No se pudo cargar el detalle del pedido.'
+  } finally {
+    isLoadingDetail.value = false
+  }
+}
+
+function syncSelectedOrder(order: AdminOrderDetail) {
+  selectedOrder.value = order
+  statusForm.status = order.status
+  statusForm.comment = ''
+  statusForm.is_visible_to_customer = true
+  internalNotes.value = order.internal_admin_notes || ''
+}
+
+function closeDrawer() {
+  isDrawerOpen.value = false
+  selectedOrder.value = null
+  drawerSuccess.value = null
+  drawerError.value = null
+}
+
+async function submitStatusUpdate() {
+  if (!selectedOrder.value) return
+  drawerSuccess.value = null
+  drawerError.value = null
+  isUpdatingStatus.value = true
+
+  try {
+    const res = await api.patch<{ message: string; order: AdminOrderDetail }>(
+      `/admin/orders/${selectedOrder.value.id}/status`,
+      {
+        status: statusForm.status,
+        comment: statusForm.comment || null,
+        is_visible_to_customer: statusForm.is_visible_to_customer,
+      }
+    )
+
+    syncSelectedOrder(res.order)
+    drawerSuccess.value = res.message
+    await fetchOrders(currentPage.value)
+  } catch (err: any) {
+    drawerError.value = err?.data?.message || 'No se pudo actualizar el estado del pedido.'
+  } finally {
+    isUpdatingStatus.value = false
+  }
+}
+
+async function submitManualShipment() {
+  if (!selectedOrder.value) return
+  drawerSuccess.value = null
+  drawerError.value = null
+  isCreatingShipment.value = true
+
+  try {
+    const res = await api.post<{ message: string; order: AdminOrderDetail }>(
+      `/admin/orders/${selectedOrder.value.id}/manual-shipment`,
+      {
+        provider_type: shipmentForm.provider_type,
+        carrier_name: shipmentForm.carrier_name,
+        tracking_number: shipmentForm.tracking_number,
+        tracking_url: shipmentForm.tracking_url || null,
+        mark_as_shipped: shipmentForm.mark_as_shipped,
+      }
+    )
+
+    syncSelectedOrder(res.order)
+    shipmentForm.carrier_name = ''
+    shipmentForm.tracking_number = ''
+    shipmentForm.tracking_url = ''
+    drawerSuccess.value = res.message
+    await fetchOrders(currentPage.value)
+  } catch (err: any) {
+    drawerError.value = err?.data?.message || 'No se pudo registrar la guía de envío.'
+  } finally {
+    isCreatingShipment.value = false
+  }
+}
+
+async function submitInternalNotes() {
+  if (!selectedOrder.value) return
+  drawerSuccess.value = null
+  drawerError.value = null
+  isSavingNotes.value = true
+
+  try {
+    const res = await api.patch<{ message: string; internal_admin_notes: string | null }>(
+      `/admin/orders/${selectedOrder.value.id}/notes`,
+      { internal_admin_notes: internalNotes.value }
+    )
+    selectedOrder.value.internal_admin_notes = res.internal_admin_notes
+    drawerSuccess.value = res.message
+  } catch (err: any) {
+    drawerError.value = err?.data?.message || 'No se pudo guardar la nota interna.'
+  } finally {
+    isSavingNotes.value = false
+  }
+}
+
+function copyPublicTrackingLink(token: string) {
+  if (typeof window === 'undefined') return
+  const url = `${window.location.origin}/pedido/${token}`
+  navigator.clipboard?.writeText(url)
+  copiedLink.value = true
+  setTimeout(() => {
+    copiedLink.value = false
+  }, 2000)
+}
+
+function formatMxn(value: number): string {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+  }).format(value)
+}
+
+function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('es-MX', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso))
+}
+
+function formatPaymentMethod(methodType: string): string {
+  if (methodType === 'card') return 'Tarjeta'
+  if (methodType === 'spei_transfer') return 'Transferencia SPEI'
+  if (methodType === 'cash_voucher') return 'Efectivo'
+  return methodType
+}
+
+function formatPaymentStatus(status: string): string {
+  switch (status) {
+    case 'succeeded':
+      return 'Pagado'
+    case 'pending':
+    case 'requires_customer_action':
+    case 'processing':
+      return 'Pendiente'
+    case 'failed':
+      return 'Rechazado'
+    case 'cancelled':
+      return 'Cancelado'
+    default:
+      return status
+  }
+}
+
+function paymentBadgeClasses(status: string): string {
+  if (status === 'succeeded') {
+    return 'bg-primary/15 text-primary border-primary/35'
+  }
+  if (status === 'failed' || status === 'cancelled') {
+    return 'bg-error-container/30 text-error border-error/40'
+  }
+  return 'bg-surface-container-highest text-silver border-outline-variant/30'
+}
+
+function orderStatusClasses(status: string): string {
+  switch (status) {
+    case 'delivered':
+    case 'payment_confirmed':
+      return 'bg-primary text-on-primary border-primary'
+    case 'in_roasting_grind':
+    case 'ready_for_pickup':
+    case 'shipped':
+      return 'bg-primary/15 text-primary border-primary/40'
+    case 'cancelled':
+    case 'refunded':
+      return 'bg-error-container/35 text-error border-error/40'
+    default:
+      return 'bg-surface-container-highest text-silver border-outline-variant/35'
+  }
+}
+
+onMounted(() => {
+  void fetchOrders(1)
+})
+</script>

@@ -69,6 +69,30 @@
           </div>
         </div>
 
+        <!-- Acceso Exclusivo Panel Admin -->
+        <div v-if="authStore.isAdmin" class="p-2 pb-1.5 border-b border-outline-variant/20 bg-primary/10 space-y-0.5">
+          <NuxtLink
+            to="/admin/pedidos"
+            role="menuitem"
+            class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-primary hover:bg-primary/15 transition-colors group"
+            @click="isOpen = false"
+          >
+            <span class="material-symbols-outlined text-[18px] text-primary">admin_panel_settings</span>
+            <span class="flex-1 font-semibold uppercase tracking-wider text-[11px]">Panel Admin &middot; Pedidos</span>
+            <span class="material-symbols-outlined text-[15px] text-primary">chevron_right</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/admin/clientes"
+            role="menuitem"
+            class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-primary hover:bg-primary/15 transition-colors group"
+            @click="isOpen = false"
+          >
+            <span class="material-symbols-outlined text-[18px] text-primary">group</span>
+            <span class="flex-1 font-semibold uppercase tracking-wider text-[11px]">Panel Admin &middot; Clientes</span>
+            <span class="material-symbols-outlined text-[15px] text-primary">chevron_right</span>
+          </NuxtLink>
+        </div>
+
         <!-- Enlaces de Cuenta -->
         <div class="p-2 space-y-0.5">
           <NuxtLink

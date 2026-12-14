@@ -404,3 +404,211 @@ export interface CustomerSubscription {
   estimated_next_cycle_total_mxn?: number
   created_at?: string | null
 }
+
+export interface AdminOrderSummary {
+  total_orders: number
+  pending_payment: number
+  in_progress: number
+  shipped: number
+  delivered: number
+  cancelled: number
+  gross_revenue_paid_mxn: number
+}
+
+export interface AdminOrderListItem {
+  id: number
+  order_number: string
+  public_tracking_token: string
+  status: string
+  status_label: string
+  order_type: string
+  is_guest_order: boolean
+  subscription_id: number | null
+  has_subscription_items: boolean
+  customer: {
+    name: string | null
+    email: string | null
+    phone: string | null
+  }
+  payment_summary: {
+    gateway: string
+    method_type: string
+    status: string
+    paid_at: string | null
+  } | null
+  latest_shipment: {
+    carrier_name: string
+    tracking_number: string | null
+    status: string
+  } | null
+  items_count: number
+  grand_total_mxn: number
+  paid_at: string | null
+  created_at: string | null
+}
+
+export interface AdminOrdersResponse {
+  orders: AdminOrderListItem[]
+  meta: PaginationMeta
+  summary: AdminOrderSummary
+}
+
+export interface AdminOrderShipment {
+  id: number
+  uuid: string
+  provider_type: string
+  provider_label: string
+  carrier_name: string
+  tracking_number: string | null
+  tracking_url: string | null
+  status: string
+  status_label: string
+  shipped_at: string | null
+  delivered_at: string | null
+  notes: string | null
+}
+
+export interface AdminOrderStatusHistory {
+  id: number
+  previous_status: string | null
+  new_status: string
+  new_status_label: string
+  comment: string | null
+  is_visible_to_customer: boolean
+  changed_by: {
+    id: number
+    name: string
+  } | null
+  created_at: string | null
+}
+
+export interface AdminOrderDetail extends AdminOrderListItem {
+  financials: {
+    subtotal_mxn: number
+    discount_total_mxn: number
+    shipping_total_mxn: number
+    shipping_tax_mxn: number
+    items_tax_total_mxn: number
+    grand_total_mxn: number
+    coupon_code: string | null
+  }
+  shipping_address: ShippingAddressPayload
+  customer_notes: string | null
+  internal_admin_notes: string | null
+  requires_cfdi_invoice: boolean
+  cancelled_at: string | null
+  items: Array<
+    OrderItemResource & {
+      is_subscription?: boolean
+      subscription_interval_days?: number | null
+    }
+  >
+  payments: Array<
+    OrderPaymentResource & {
+      failure_code?: string | null
+      failure_message?: string | null
+    }
+  >
+  shipments: AdminOrderShipment[]
+  status_histories: AdminOrderStatusHistory[]
+}
+
+export interface AdminCustomerSummary {
+  total_customers: number
+  active_customers: number
+  active_subscribers: number
+  new_this_month: number
+  total_paid_revenue_mxn: number
+  guest_buyers_count: number
+}
+
+export interface AdminCustomerListItem {
+  id: number
+  uuid: string
+  name: string
+  email: string
+  phone: string | null
+  is_active: boolean
+  roles: string[]
+  orders_count: number
+  active_subscriptions_count: number
+  total_spent_mxn: number
+  has_first_cycle_discount: boolean
+  early_cancellations_count: number
+  created_at: string | null
+}
+
+export interface AdminCustomersResponse {
+  customers: AdminCustomerListItem[]
+  meta: PaginationMeta
+  summary: AdminCustomerSummary
+}
+
+export interface AdminGuestBuyer {
+  guest_email: string
+  guest_name: string
+  guest_phone: string | null
+  orders_count: number
+  paid_orders_count: number
+  total_spent_mxn: number
+  last_order_at: string | null
+  latest_order_number: string | null
+  latest_tracking_token: string | null
+}
+
+export interface AdminGuestBuyersResponse {
+  guests: AdminGuestBuyer[]
+  meta: PaginationMeta
+}
+
+export interface AdminCustomerDetail extends AdminCustomerListItem {
+  subscription_eligibility: {
+    requires_account: boolean
+    requires_card: boolean
+    has_first_cycle_discount: boolean
+    discount_starts_at_cycle: number
+    min_cycles_before_free_cancel: number
+    early_cancellations_count: number
+    restriction_reason: string | null
+  }
+  payment_methods_count: number
+  addresses: Array<{
+    id: number
+    label: string | null
+    recipient_name: string
+    recipient_phone: string
+    street: string
+    ext_number: string
+    int_number: string | null
+    neighborhood: string
+    city: string
+    state_name: string
+    postal_code: string
+    is_default_shipping: boolean
+  }>
+  subscriptions: Array<{
+    id: number
+    status: string
+    status_label: string
+    interval_days: number
+    next_billing_date: string | null
+    completed_cycles_count: number
+    discount_starts_at_cycle: number
+    items: Array<{
+      product_name: string
+      variant_label: string
+      quantity: number
+    }>
+  }>
+  recent_orders: Array<{
+    id: number
+    order_number: string
+    public_tracking_token: string
+    status: string
+    status_label: string
+    payment_method_type: string | null
+    grand_total_mxn: number
+    paid_at: string | null
+    created_at: string | null
+  }>
+}

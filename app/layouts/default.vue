@@ -163,6 +163,24 @@
           </NuxtLink>
           <div v-if="authStore.isAuthenticated" class="pt-3 mt-2 border-t border-outline-variant/20 space-y-1">
             <NuxtLink
+              v-if="authStore.isAdmin"
+              to="/admin/pedidos"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-primary hover:text-primary-light transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">admin_panel_settings</span>
+              <span>Panel Admin &middot; Pedidos</span>
+            </NuxtLink>
+            <NuxtLink
+              v-if="authStore.isAdmin"
+              to="/admin/clientes"
+              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-primary hover:text-primary-light transition-colors"
+              @click="isMobileMenuOpen = false"
+            >
+              <span class="material-symbols-outlined text-base text-primary">group</span>
+              <span>Panel Admin &middot; Clientes</span>
+            </NuxtLink>
+            <NuxtLink
               to="/mi-cuenta?tab=perfil"
               class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-silver hover:text-primary transition-colors"
               @click="isMobileMenuOpen = false"
