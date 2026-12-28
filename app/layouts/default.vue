@@ -169,16 +169,7 @@
               @click="isMobileMenuOpen = false"
             >
               <span class="material-symbols-outlined text-base text-primary">admin_panel_settings</span>
-              <span>Panel Admin &middot; Pedidos</span>
-            </NuxtLink>
-            <NuxtLink
-              v-if="authStore.isAdmin"
-              to="/admin/clientes"
-              class="flex items-center gap-2.5 py-2 font-label-caps text-xs uppercase tracking-[0.18em] text-primary hover:text-primary-light transition-colors"
-              @click="isMobileMenuOpen = false"
-            >
-              <span class="material-symbols-outlined text-base text-primary">group</span>
-              <span>Panel Admin &middot; Clientes</span>
+              <span>Panel Admin</span>
             </NuxtLink>
             <NuxtLink
               to="/mi-cuenta?tab=perfil"

@@ -26,6 +26,8 @@ const route = useRoute()
 const adminTabs = [
   { label: 'Pedidos', icon: 'receipt_long', to: '/admin/pedidos' },
   { label: 'Clientes', icon: 'group', to: '/admin/clientes' },
+  { label: 'Finanzas', icon: 'account_balance_wallet', to: '/admin/finanzas' },
+  { label: 'Inventario', icon: 'inventory_2', to: '/admin/inventario' },
 ]
 
 function isActive(targetPath: string): boolean {

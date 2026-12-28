@@ -612,3 +612,381 @@ export interface AdminCustomerDetail extends AdminCustomerListItem {
     created_at: string | null
   }>
 }
+
+// =========================================================
+// Finanzas, Ventas Directas, Gastos, Cortes de Caja & Inventario Admin
+// =========================================================
+
+export interface AdminInventoryCostLot {
+  id: number
+  lot_code: string
+  received_at: string
+  remaining_quantity: number
+  coffee_cost_per_kg_mxn: number | null
+  bag_cost_mxn: number
+  label_cost_mxn: number
+  commission_cost_mxn: number
+  unit_cost_mxn: number
+  notes: string | null
+}
+
+export interface AdminProductTariff {
+  id: number
+  code: string
+  product_variant_id: number | null
+  inventory_item_id: number | null
+  display_name: string
+  category_label: string
+  weight_grams: number
+  is_sample: boolean
+  coffee_cost_mxn: number
+  coffee_cost_per_kg_mxn: number
+  bag_cost_mxn: number
+  label_cost_mxn: number
+  commission_cost_mxn: number
+  unit_cost_mxn: number
+  public_price_mxn: number
+  wholesale_5kg_price_mxn: number
+  wholesale_10kg_price_mxn: number
+  wholesale_20kg_price_mxn: number
+  reseller_price_mxn: number
+  public_margin_percent: number
+  wholesale_5kg_margin_percent: number
+  wholesale_10kg_margin_percent: number
+  wholesale_20kg_margin_percent: number
+  reseller_margin_percent: number
+  inventory_stock_on_hand: number
+  inventory_available_stock: number
+  active_lots: AdminInventoryCostLot[]
+}
+
+export interface AdminDirectSaleItem {
+  id: number
+  tariff_id: number | null
+  inventory_cost_lot_id?: number | null
+  lot_code?: string | null
+  product_name: string
+  category_label: string
+  weight_grams: number
+  quantity: number
+  unit_price_mxn: number
+  unit_cost_mxn: number
+  line_total_mxn: number
+  line_cost_mxn: number
+  line_profit_mxn: number
+}
+
+export interface AdminDirectSale {
+  id: number
+  sale_number: string
+  sold_at: string
+  customer_name: string
+  pricing_tier: 'public' | 'wholesale' | 'reseller' | 'special' | 'sample_gift'
+  pricing_tier_label: string
+  wholesale_tier_applied: 'base' | 'gt_5kg' | 'gt_10kg' | 'gt_20kg' | null
+  wholesale_tier_label: string | null
+  payment_status: 'paid' | 'pending' | 'sample_gift'
+  payment_status_label: string
+  payment_method: 'cash' | 'transfer' | 'card' | 'none'
+  payment_method_label: string
+  paid_at: string | null
+  delivery_status: 'pending' | 'delivered'
+  delivery_status_label: string
+  delivered_at: string | null
+  total_weight_grams: number
+  total_weight_kg: number
+  subtotal_mxn: number
+  total_cost_mxn: number
+  gross_profit_mxn: number
+  deducted_inventory: boolean
+  notes: string | null
+  registered_by: { id: number; name: string } | null
+  items: AdminDirectSaleItem[]
+  created_at: string | null
+}
+
+export interface AdminDirectSalesResponse {
+  sales: AdminDirectSale[]
+  meta: PaginationMeta
+  summary: {
+    sales_count: number
+    paid_total_mxn: number
+    pending_total_mxn: number
+    pending_deliveries_count: number
+  }
+}
+
+export interface AdminBusinessExpense {
+  id: number
+  spent_at: string
+  entry_type: 'expense' | 'capital_contribution' | 'withdrawal'
+  entry_type_label: string
+  category: 'cafe' | 'insumos' | 'pasajes' | 'equipo' | 'envios' | 'digital' | 'otros'
+  category_label: string
+  responsible_label: string
+  responsible_user_id: number | null
+  description: string
+  amount_mxn: number
+  payment_method: 'cash' | 'transfer' | 'card'
+  payment_method_label: string
+  inventory_movement_id: number | null
+  notes: string | null
+  created_by: { id: number; name: string } | null
+  created_at: string | null
+}
+
+export interface AdminExpensesResponse {
+  expenses: AdminBusinessExpense[]
+  meta: PaginationMeta
+  summary: {
+    expenses_total_mxn: number
+    capital_contributions_total_mxn: number
+    withdrawals_total_mxn: number
+    count: number
+  }
+}
+
+export interface AdminOpeningBalanceConfig {
+  is_configured: boolean
+  amount_mxn: number
+  bank_amount_mxn: number
+  cash_amount_mxn: number
+  effective_date: string
+  notes: string
+  updated_at: string | null
+  updated_by_name: string | null
+}
+
+export interface AdminCashCut {
+  id: number
+  cut_number: string
+  cut_type: 'weekly' | 'monthly' | 'custom'
+  cut_type_label: string
+  period_start: string
+  period_end: string
+  opening_balance_mxn: number
+  online_revenue_mxn: number
+  direct_sales_revenue_mxn: number
+  capital_contributions_mxn: number
+  total_expenses_mxn: number
+  withdrawals_mxn: number
+  expected_balance_mxn: number
+  actual_counted_mxn: number
+  difference_mxn: number
+  status: 'balanced' | 'surplus' | 'shortage'
+  status_label: string
+  notes: string | null
+  closed_by_name: string | null
+  created_at: string | null
+}
+
+export interface AdminCashCutPreview {
+  period_start: string
+  period_end: string
+  opening_balance_mxn: number
+  opening_source: 'manual_override' | 'previous_cut' | 'opening_config'
+  previous_cut_number: string | null
+  online_revenue_mxn: number
+  direct_sales_revenue_mxn: number
+  capital_contributions_mxn: number
+  total_expenses_mxn: number
+  withdrawals_mxn: number
+  expected_balance_mxn: number
+  bank_net_mxn: number
+  cash_net_mxn: number
+  pending_payments_mxn: number
+  online_orders_count: number
+  direct_sales_paid_count: number
+}
+
+export interface AdminFinanceDashboardResponse {
+  period: {
+    key: string
+    label: string
+    from: string | null
+    to: string | null
+    user_id: number | null
+  }
+  kpis: {
+    online_revenue_mxn: number
+    online_orders_count: number
+    direct_sales_revenue_mxn: number
+    direct_sales_paid_count: number
+    total_revenue_paid_mxn: number
+    pending_payments_mxn: number
+    pending_payments_count: number
+    pending_deliveries_count: number
+    total_expenses_mxn: number
+    capital_contributions_mxn: number
+    withdrawals_mxn: number
+    net_profit_mxn: number
+    profit_margin_percent: number
+    units_sold: number
+    kg_sold: number
+    samples_delivered: number
+    stock_available_units: number
+  }
+  cash_box: {
+    opening_balance: AdminOpeningBalanceConfig
+    expected_cash_mxn: number
+    bank_balance_mxn: number
+    cash_on_hand_mxn: number
+    latest_cut: {
+      id: number
+      cut_number: string
+      cut_type: string
+      cut_type_label: string
+      period_start: string
+      period_end: string
+      actual_counted_mxn: number
+      difference_mxn: number
+      status: string
+      status_label: string
+      closed_by_name: string | null
+    } | null
+  }
+  expenses_by_category: Array<{
+    category: string
+    label: string
+    amount_mxn: number
+    count: number
+    percent: number
+  }>
+  sales_by_presentation: Array<{
+    tariff_id: number
+    code: string
+    display_name: string
+    category_label: string
+    is_sample: boolean
+    direct_units: number
+    online_units: number
+    total_units: number
+    weight_kg: number
+    revenue_mxn: number
+    cost_mxn: number
+    profit_mxn: number
+    stock_available: number
+  }>
+  monthly_evolution: Array<{
+    month: string
+    online_revenue_mxn: number
+    direct_sales_revenue_mxn: number
+    total_revenue_mxn: number
+    expenses_mxn: number
+    net_profit_mxn: number
+  }>
+  team_breakdown: Array<{
+    user_id: number
+    name: string
+    email: string
+    sales_count: number
+    sales_paid_mxn: number
+    sales_pending_mxn: number
+    expenses_mxn: number
+    capital_contributions_mxn: number
+    net_contribution_mxn: number
+  }>
+  team_users: Array<{
+    id: number
+    name: string
+    email: string
+  }>
+}
+
+export interface AdminSimpleInventoryPresentation {
+  tariff_id: number
+  inventory_item_id: number | null
+  code: string
+  display_name: string
+  category_label: string
+  weight_grams: number
+  is_sample: boolean
+  stock_on_hand: number
+  stock_reserved: number
+  available_stock: number
+  reorder_threshold: number
+  average_unit_cost_mxn: number
+  stock_value_mxn: number
+  status: 'ok' | 'reorder' | 'out_of_stock'
+  status_label: string
+  default_costs: {
+    coffee_cost_mxn: number
+    coffee_cost_per_kg_mxn: number
+    bag_cost_mxn: number
+    label_cost_mxn: number
+    commission_cost_mxn: number
+    unit_cost_mxn: number
+  }
+  active_lots: AdminInventoryCostLot[]
+}
+
+export interface AdminProductionCoffeeLot {
+  id: number
+  lot_code: string
+  category_label: 'Premium' | 'Premium en Grano' | 'Tradicional' | string
+  received_at: string
+  green_weight_kg: number | null
+  roasted_weight_kg: number
+  remaining_weight_kg: number
+  packed_weight_kg: number
+  shrinkage_percent: number | null
+  green_total_cost_mxn: number
+  extra_cost_mxn: number
+  total_cost_mxn: number
+  cost_per_kg_mxn: number
+  profitability: {
+    packed_bags_count: number
+    packaging_cost_mxn: number
+    total_packed_cost_mxn: number
+    projected_revenue_mxn: number
+    projected_profit_mxn: number
+    projected_margin_percent: number
+    sold_bags_count: number
+    realized_revenue_mxn: number
+    realized_cost_mxn: number
+    realized_profit_mxn: number
+  }
+  notes: string | null
+  created_by_name: string
+  created_at: string | null
+}
+
+export interface AdminSimpleInventoryOverview {
+  summary: {
+    total_bags_on_hand: number
+    ok_count: number
+    reorder_count: number
+    out_of_stock_count: number
+    total_inventory_value_mxn: number
+  }
+  production_lots: AdminProductionCoffeeLot[]
+  presentations: AdminSimpleInventoryPresentation[]
+  supplies_and_bulk: Array<{
+    inventory_item_id: number
+    internal_code: string
+    name: string
+    item_type: string
+    item_type_label: string
+    unit_of_measure: string
+    stock_on_hand: number
+    stock_reserved: number
+    available_stock: number
+    reorder_threshold: number
+    average_unit_cost_mxn: number
+  }>
+  recent_movements: Array<{
+    id: number
+    inventory_item_id: number
+    item_name: string
+    unit_of_measure: string
+    movement_type: string
+    movement_type_label: string
+    quantity_delta: number
+    stock_before: number
+    stock_after: number
+    unit_cost_mxn: number | null
+    notes: string | null
+    created_by_name: string
+    created_at: string | null
+  }>
+}
