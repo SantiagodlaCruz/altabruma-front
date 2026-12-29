@@ -202,24 +202,41 @@
               :key="asset.id"
               class="hover:bg-surface-container-high/35 transition-colors"
             >
-              <td class="py-3.5 px-4 align-top min-w-[210px]">
-                <div class="flex items-center gap-2">
-                  <span class="font-numeric text-[10.5px] font-semibold text-primary">
-                    {{ asset.asset_code }}
-                  </span>
-                  <span v-if="asset.acquired_at" class="font-numeric text-[10px] text-outline">
-                    &middot; {{ asset.acquired_at }}
-                  </span>
+              <td class="py-3.5 px-4 align-top min-w-[230px]">
+                <div class="flex items-start gap-3">
+                  <div v-if="asset.photos?.length" class="relative shrink-0">
+                    <img
+                      :src="asset.photos[0]!.url"
+                      :alt="asset.name"
+                      class="w-10 h-10 rounded-lg object-cover border border-outline-variant/25 bg-surface-container-lowest"
+                    />
+                    <span
+                      v-if="asset.photos.length > 1"
+                      class="absolute -bottom-1 -right-1 px-1 rounded bg-surface-container-highest border border-outline-variant/35 text-[9px] font-numeric font-semibold text-primary"
+                    >
+                      +{{ asset.photos.length - 1 }}
+                    </span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-numeric text-[10.5px] font-semibold text-primary">
+                        {{ asset.asset_code }}
+                      </span>
+                      <span v-if="asset.acquired_at" class="font-numeric text-[10px] text-outline">
+                        &middot; {{ asset.acquired_at }}
+                      </span>
+                    </div>
+                    <p class="font-medium text-on-surface text-xs mt-0.5">{{ asset.name }}</p>
+                    <p v-if="asset.brand_model || asset.serial_number" class="text-[11px] text-silver-muted mt-0.5">
+                      <span v-if="asset.brand_model">{{ asset.brand_model }}</span>
+                      <span v-if="asset.brand_model && asset.serial_number"> &middot; </span>
+                      <span v-if="asset.serial_number" class="font-numeric">N/S: {{ asset.serial_number }}</span>
+                    </p>
+                    <p v-if="asset.notes" class="text-[10.5px] text-outline italic mt-0.5 truncate max-w-[260px]">
+                      {{ asset.notes }}
+                    </p>
+                  </div>
                 </div>
-                <p class="font-medium text-on-surface text-xs mt-0.5">{{ asset.name }}</p>
-                <p v-if="asset.brand_model || asset.serial_number" class="text-[11px] text-silver-muted mt-0.5">
-                  <span v-if="asset.brand_model">{{ asset.brand_model }}</span>
-                  <span v-if="asset.brand_model && asset.serial_number"> &middot; </span>
-                  <span v-if="asset.serial_number" class="font-numeric">N/S: {{ asset.serial_number }}</span>
-                </p>
-                <p v-if="asset.notes" class="text-[10.5px] text-outline italic mt-0.5 truncate max-w-[280px]">
-                  {{ asset.notes }}
-                </p>
               </td>
 
               <td class="py-3.5 px-3 align-top whitespace-nowrap">
@@ -454,6 +471,23 @@
                 />
               </div>
             </div>
+
+            <!-- Fotos del equipo (solo disponible una vez que el equipo ya existe) -->
+            <div v-if="editingAsset" class="space-y-2 pt-2 border-t border-outline-variant/20">
+              <span class="block font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                Fotos del equipo
+              </span>
+              <AttachmentUploader
+                :model-value="editingAsset.photos"
+                :endpoint="`/admin/assets/${editingAsset.id}/photos`"
+                :delete-endpoint="(photoId) => `/admin/assets/${editingAsset!.id}/photos/${photoId}`"
+                response-key="photo"
+                label="Agregar foto"
+                hint="JPG, PNG, WebP o AVIF · máx. 5 MB (hasta 6 fotos)"
+                :max-items="6"
+                @update:model-value="syncAssetPhotos"
+              />
+            </div>
           </form>
 
           <!-- Footer -->
@@ -482,10 +516,11 @@
 </template>
 
 <script setup lang="ts">
+import AttachmentUploader from '~/components/shared/AttachmentUploader.vue'
 import BaseField from '~/components/ui/BaseField.vue'
 import BaseNumberInput from '~/components/ui/BaseNumberInput.vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
-import type { AdminBusinessAsset, AdminBusinessAssetsResponse } from '~/types/shop'
+import type { AdminBusinessAsset, AdminBusinessAssetsResponse, AssetPhoto } from '~/types/shop'
 
 definePageMeta({
   layout: 'admin',
@@ -705,6 +740,16 @@ function closeDrawer() {
   if (isSaving.value) return
   isDrawerOpen.value = false
   editingAsset.value = null
+}
+
+function syncAssetPhotos(photos: unknown) {
+  if (!editingAsset.value) return
+  const nextPhotos = photos as AssetPhoto[]
+  editingAsset.value.photos = nextPhotos
+  const idx = assets.value.findIndex((a) => a.id === editingAsset.value?.id)
+  if (idx !== -1 && assets.value[idx]) {
+    assets.value[idx]!.photos = nextPhotos
+  }
 }
 
 async function saveAsset() {

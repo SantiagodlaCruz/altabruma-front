@@ -268,6 +268,14 @@ export interface ConfirmCardPaymentResponse {
   subscription_activated: boolean
 }
 
+export interface OrderPaymentReceipt {
+  id: number
+  url?: string
+  original_filename: string | null
+  mime_type?: string | null
+  created_at: string | null
+}
+
 export interface OrderTrackingResponse {
   order: OrderResource
   shipments: unknown[]
@@ -277,6 +285,7 @@ export interface OrderTrackingResponse {
     notes?: string | null
     created_at: string
   }>
+  payment_receipts?: OrderPaymentReceipt[]
 }
 
 export interface PostalCodeSettlement {
@@ -511,6 +520,7 @@ export interface AdminOrderDetail extends AdminOrderListItem {
   >
   shipments: AdminOrderShipment[]
   status_histories: AdminOrderStatusHistory[]
+  payment_receipts?: OrderPaymentReceipt[]
 }
 
 export interface AdminCustomerSummary {
@@ -1041,10 +1051,18 @@ export interface AdminSimpleInventoryOverview {
 // Equipo Interno y Activos Operativos (/admin/equipo)
 // =========================================================
 
+export interface AssetPhoto {
+  id: number
+  url: string
+  original_filename: string | null
+  created_at: string | null
+}
+
 export interface AdminBusinessAsset {
   id: number
   asset_code: string
   name: string
+  photos: AssetPhoto[]
   category: 'empaque_produccion' | 'contenido_foto_video' | 'eventos_stand' | 'computo_oficina' | 'otros'
   category_label: string
   brand_model: string | null

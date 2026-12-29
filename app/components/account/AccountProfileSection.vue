@@ -14,6 +14,34 @@
         </p>
       </div>
 
+      <!-- Foto de Perfil -->
+      <div class="flex items-center gap-5">
+        <div class="relative">
+          <UserAvatar :src="authStore.user?.avatar_url" :name="authStore.user?.name" size="lg" />
+          <label
+            class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center cursor-pointer border-2 border-surface-container-low"
+            :class="isUploadingAvatar ? 'opacity-60 pointer-events-none' : ''"
+          >
+            <span class="material-symbols-outlined text-sm">
+              {{ isUploadingAvatar ? 'hourglass_empty' : 'photo_camera' }}
+            </span>
+            <input type="file" accept="image/*" class="sr-only" @change="onAvatarSelected" />
+          </label>
+        </div>
+        <div class="space-y-1">
+          <p class="text-xs text-silver-muted">Foto de perfil visible en tu cuenta.</p>
+          <button
+            v-if="authStore.user?.avatar_url"
+            type="button"
+            class="text-[11px] text-error hover:underline"
+            @click="onDeleteAvatar"
+          >
+            Quitar foto
+          </button>
+          <p v-if="avatarError" class="text-[11px] text-error">{{ avatarError }}</p>
+        </div>
+      </div>
+
       <div
         v-if="profileSuccess"
         class="rounded-lg p-3.5 bg-primary/15 border border-primary/40 text-primary text-xs flex items-center gap-2.5"
@@ -261,6 +289,8 @@ import {
   Field as VeeField,
   Form as VeeForm,
 } from 'vee-validate'
+import UserAvatar from '~/components/ui/UserAvatar.vue'
+import { useFileUpload } from '~/composables/useFileUpload'
 import { changePasswordSchema, profileSchema } from '~/schemas/account'
 import { useAuthStore } from '~/stores/auth'
 import type { User } from '~/types/auth'
@@ -268,6 +298,9 @@ import { applyLaravelErrors, blockNonDigitKeys, sanitizeDigits } from '~/utils/f
 
 const api = useApi()
 const authStore = useAuthStore()
+
+const { isUploading: isUploadingAvatar, upload: uploadAvatarFile } = useFileUpload()
+const avatarError = ref<string | null>(null)
 
 const isSavingProfile = ref(false)
 const profileSuccess = ref<string | null>(null)
@@ -325,6 +358,38 @@ async function onSavePassword(values: any, { setErrors, resetForm }: any) {
     passwordError.value = applyLaravelErrors(err, setErrors)
   } finally {
     isSavingPassword.value = false
+  }
+}
+
+async function onAvatarSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  avatarError.value = null
+
+  try {
+    const res = await uploadAvatarFile<{ message: string; user: User }>(
+      '/account/profile/avatar',
+      file,
+      'photo'
+    )
+    authStore.user = res.user
+  } catch (err: any) {
+    avatarError.value = err?.data?.errors?.photo?.[0] || err?.data?.message || 'No se pudo subir la foto.'
+  } finally {
+    input.value = ''
+  }
+}
+
+async function onDeleteAvatar() {
+  avatarError.value = null
+
+  try {
+    const res = await api.delete<{ message: string; user: User }>('/account/profile/avatar')
+    authStore.user = res.user
+  } catch (err: any) {
+    avatarError.value = err?.data?.message || 'No se pudo eliminar la foto.'
   }
 }
 </script>

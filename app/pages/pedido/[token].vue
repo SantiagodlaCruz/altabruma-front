@@ -170,6 +170,48 @@
                   </a>
                 </div>
               </div>
+
+              <!-- Comprobantes de transferencia SPEI -->
+              <div class="pt-3 border-t border-outline-variant/20 space-y-2.5">
+                <div v-if="receiptsList.length" class="space-y-1.5">
+                  <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                    Comprobantes enviados ({{ receiptsList.length }}/3)
+                  </span>
+                  <div
+                    v-for="rec in receiptsList"
+                    :key="rec.id"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300"
+                  >
+                    <span class="material-symbols-outlined text-sm shrink-0">check_circle</span>
+                    <span class="truncate">{{ rec.original_filename || 'Comprobante adjunto' }}</span>
+                  </div>
+                </div>
+
+                <div
+                  v-if="order.status === 'pending_payment' && receiptsList.length < 3"
+                  class="flex flex-wrap items-center gap-3"
+                >
+                  <label
+                    class="theme-btn-secondary px-4 py-2 text-[11px] cursor-pointer"
+                    :class="isUploadingReceipt ? 'opacity-60 pointer-events-none' : ''"
+                  >
+                    <span class="material-symbols-outlined text-sm text-primary">
+                      {{ isUploadingReceipt ? 'hourglass_empty' : 'upload_file' }}
+                    </span>
+                    <span>{{ isUploadingReceipt ? 'Subiendo...' : 'Adjuntar comprobante SPEI (opcional)' }}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      class="sr-only"
+                      @change="onReceiptSelected"
+                    />
+                  </label>
+                  <span class="text-[10.5px] text-outline">PDF, JPG, PNG o WebP · máx. 5 MB</span>
+                </div>
+
+                <p v-if="receiptSuccess" class="text-[11px] text-emerald-400">{{ receiptSuccess }}</p>
+                <p v-if="receiptError" class="text-[11px] text-error">{{ receiptError }}</p>
+              </div>
             </div>
 
             <!-- OXXO / Cash Voucher -->
@@ -522,7 +564,8 @@ import {
   Form as VeeForm,
 } from 'vee-validate'
 import { convertGuestOrderSchema } from '~/schemas/auth'
-import type { OrderTrackingResponse, PlaceOrderPaymentInfo } from '~/types/shop'
+import { useFileUpload } from '~/composables/useFileUpload'
+import type { OrderPaymentReceipt, OrderTrackingResponse, PlaceOrderPaymentInfo } from '~/types/shop'
 import { useAuthStore } from '~/stores/auth'
 import { applyLaravelErrors } from '~/utils/formErrors'
 
@@ -539,6 +582,43 @@ const { data, pending, error: fetchError, refresh } = await useAsyncData(
 )
 
 const order = computed(() => data.value?.order ?? null)
+
+const { isUploading: isUploadingReceipt, upload: uploadReceiptFile } = useFileUpload()
+const receiptsList = ref<OrderPaymentReceipt[]>([])
+const receiptSuccess = ref<string | null>(null)
+const receiptError = ref<string | null>(null)
+
+watch(
+  () => data.value?.payment_receipts,
+  (incoming) => {
+    if (incoming) receiptsList.value = [...incoming]
+  },
+  { immediate: true }
+)
+
+async function onReceiptSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  receiptSuccess.value = null
+  receiptError.value = null
+
+  try {
+    const res = await uploadReceiptFile<{ message: string; receipt: OrderPaymentReceipt }>(
+      `/orders/track/${trackingToken.value}/payment-receipt`,
+      file,
+      'receipt'
+    )
+    receiptsList.value = [res.receipt, ...receiptsList.value]
+    receiptSuccess.value = res.message
+  } catch (err: any) {
+    receiptError.value =
+      err?.data?.errors?.receipt?.[0] || err?.data?.message || 'No se pudo subir el comprobante.'
+  } finally {
+    input.value = ''
+  }
+}
 
 const isOrderOwner = computed(() => {
   if (conversionSuccess.value) return true

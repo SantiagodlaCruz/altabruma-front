@@ -431,6 +431,60 @@
               </div>
             </div>
 
+            <!-- Comprobantes de Pago Adjuntos -->
+            <div v-if="selectedOrder.payment_receipts?.length" class="theme-card p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2.5">
+                <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                  Comprobantes de Pago Adjuntos
+                </span>
+                <span class="font-numeric text-[11px] text-silver-muted">
+                  {{ selectedOrder.payment_receipts.length }} archivo(s)
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <div
+                  v-for="rec in selectedOrder.payment_receipts"
+                  :key="rec.id"
+                  class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="material-symbols-outlined text-base text-primary shrink-0">description</span>
+                    <div class="min-w-0">
+                      <p class="text-xs font-medium text-on-surface truncate">
+                        {{ rec.original_filename || 'Comprobante de pago' }}
+                      </p>
+                      <p v-if="rec.created_at" class="text-[10px] text-silver-muted font-numeric">
+                        {{ formatDateTime(rec.created_at) }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <a
+                      v-if="rec.url"
+                      :href="rec.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="theme-btn-secondary px-3 py-1.5 text-[10px]"
+                    >
+                      <span>Abrir</span>
+                      <span class="material-symbols-outlined text-xs">open_in_new</span>
+                    </a>
+                    <button
+                      type="button"
+                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-outline hover:text-error hover:bg-error-container/25 transition-colors"
+                      title="Eliminar comprobante"
+                      aria-label="Eliminar comprobante"
+                      @click="deletePaymentReceipt(rec.id, rec.original_filename)"
+                    >
+                      <span class="material-symbols-outlined text-base">delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Artículos y Desglose -->
             <div class="theme-card p-5 space-y-3">
               <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2.5">
@@ -752,6 +806,7 @@ useHead({
 })
 
 const api = useApi()
+const { confirm: confirmAction } = useConfirm()
 
 const isLoadingList = ref(true)
 const isLoadingDetail = ref(false)
@@ -985,6 +1040,32 @@ async function submitInternalNotes() {
     drawerError.value = err?.data?.message || 'No se pudo guardar la nota interna.'
   } finally {
     isSavingNotes.value = false
+  }
+}
+
+async function deletePaymentReceipt(receiptId: number, filename: string | null) {
+  if (!selectedOrder.value) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar comprobante',
+    message: `¿Seguro que deseas eliminar "${filename || 'este comprobante'}"?`,
+    confirmText: 'Eliminar comprobante',
+    variant: 'danger',
+  })
+  if (!confirmed) return
+
+  drawerSuccess.value = null
+  drawerError.value = null
+
+  try {
+    const res = await api.delete<{ message: string }>(
+      `/admin/orders/${selectedOrder.value.id}/payment-receipts/${receiptId}`
+    )
+    selectedOrder.value.payment_receipts = (selectedOrder.value.payment_receipts || []).filter(
+      (r) => r.id !== receiptId
+    )
+    drawerSuccess.value = res.message
+  } catch (err: any) {
+    drawerError.value = err?.data?.message || 'No se pudo eliminar el comprobante.'
   }
 }
 
