@@ -1036,3 +1036,43 @@ export interface AdminSimpleInventoryOverview {
     created_at: string | null
   }>
 }
+
+// =========================================================
+// Equipo Interno y Activos Operativos (/admin/equipo)
+// =========================================================
+
+export interface AdminBusinessAsset {
+  id: number
+  asset_code: string
+  name: string
+  category: 'empaque_produccion' | 'contenido_foto_video' | 'eventos_stand' | 'computo_oficina' | 'otros'
+  category_label: string
+  brand_model: string | null
+  serial_number: string | null
+  quantity: number
+  unit_cost_mxn: number
+  total_cost_mxn: number
+  acquired_at: string | null
+  status: 'active' | 'maintenance' | 'retired'
+  status_label: string
+  location_or_holder: string | null
+  responsible_user_id: number | null
+  responsible_user: { id: number; name: string } | null
+  business_expense_id: number | null
+  notes: string | null
+  created_by: { id: number; name: string } | null
+  created_at: string | null
+}
+
+export interface AdminBusinessAssetsResponse {
+  assets: AdminBusinessAsset[]
+  summary: {
+    total_records: number
+    active_units_count: number
+    active_records_count: number
+    maintenance_count: number
+    retired_count: number
+    active_value_mxn: number
+  }
+  team_users: Array<{ id: number; name: string }>
+}

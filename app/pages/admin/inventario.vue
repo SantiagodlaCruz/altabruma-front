@@ -13,6 +13,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <NuxtLink to="/admin/equipo" class="theme-btn-secondary px-3.5 py-2.5 text-xs">
+            <span class="material-symbols-outlined text-base text-primary">home_repair_service</span>
+            <span>Equipo Interno</span>
+          </NuxtLink>
           <button type="button" class="theme-btn-secondary px-4 py-2.5 text-xs" @click="openAdjustModal()">
             <span class="material-symbols-outlined text-base">tune</span>
             <span>Ajuste / Salida</span>
