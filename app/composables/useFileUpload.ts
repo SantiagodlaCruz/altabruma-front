@@ -5,7 +5,7 @@ function resolveCompressionProfile(endpoint: string): { maxDim: number; quality:
   if (endpoint.includes('/avatar')) {
     return { maxDim: 512, quality: 0.82 }
   }
-  if (endpoint.includes('payment-receipt')) {
+  if (endpoint.includes('payment-receipt') || endpoint.includes('/label')) {
     return { maxDim: 1600, quality: 0.85 }
   }
 

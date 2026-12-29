@@ -197,6 +197,7 @@ const navGroups = [
     title: 'Operación',
     items: [
       { label: 'Pedidos', icon: 'receipt_long', to: '/admin/pedidos', isActive: () => isPathActive('/admin/pedidos') },
+      { label: 'Envíos', icon: 'local_shipping', to: '/admin/envios', isActive: () => isPathActive('/admin/envios') },
       { label: 'Clientes', icon: 'group', to: '/admin/clientes', isActive: () => isPathActive('/admin/clientes') },
       { label: 'Inventario', icon: 'inventory_2', to: '/admin/inventario', isActive: () => isPathActive('/admin/inventario') },
       { label: 'Equipo Interno', icon: 'home_repair_service', to: '/admin/equipo', isActive: () => isPathActive('/admin/equipo') },

@@ -89,6 +89,45 @@
           </div>
         </div>
 
+        <!-- Barra visual de progreso del pedido -->
+        <div
+          v-if="!['cancelled', 'refunded'].includes(order.status)"
+          class="pt-4 border-t border-outline-variant/20"
+        >
+          <ol class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <li
+              v-for="(step, idx) in orderProgressSteps"
+              :key="step.key"
+              class="flex items-center gap-2.5"
+            >
+              <span
+                class="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                :class="
+                  idx + 1 < currentProgressStep
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                    : idx + 1 === currentProgressStep
+                      ? 'bg-primary/20 border-primary text-primary'
+                      : 'bg-surface-container-lowest border-outline-variant/30 text-outline'
+                "
+              >
+                <span class="material-symbols-outlined text-sm">
+                  {{ idx + 1 < currentProgressStep ? 'check' : step.icon }}
+                </span>
+              </span>
+              <span
+                class="text-xs leading-tight"
+                :class="
+                  idx + 1 <= currentProgressStep
+                    ? 'text-on-surface font-medium'
+                    : 'text-outline'
+                "
+              >
+                {{ step.label }}
+              </span>
+            </li>
+          </ol>
+        </div>
+
         <!-- Enlace de rastreo copiable -->
         <div class="pt-4 border-t border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <span class="text-silver-muted">
@@ -106,8 +145,93 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <!-- Columna Izquierda: Pago + Artículos + Dirección -->
+        <!-- Columna Izquierda: Envío + Pago + Artículos + Dirección -->
         <div class="lg:col-span-7 space-y-6">
+          <!-- Envío y Rastreo (visible cuando ya hay guía registrada) -->
+          <section v-if="publicShipments.length" class="theme-card p-6 sm:p-8 space-y-4 border-primary/40">
+            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-primary">local_shipping</span>
+                <h2 class="font-headline-md text-xl text-on-surface font-normal">
+                  Envío y Rastreo
+                </h2>
+              </div>
+              <span
+                class="font-label-caps text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border font-semibold"
+                :class="shipmentStatusBadgeClasses(publicShipments[0]!.status)"
+              >
+                {{ publicShipments[0]!.status_label }}
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              <div
+                v-for="ship in publicShipments"
+                :key="ship.id"
+                class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/25 space-y-3 text-xs"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="space-y-1">
+                    <p class="font-semibold text-on-surface text-sm">
+                      {{ ship.provider_type === 'local_own_delivery' ? 'Entrega Local Altabruma' : ship.carrier_name }}
+                    </p>
+                    <p v-if="ship.shipped_at" class="text-[11px] text-silver-muted">
+                      Enviado el {{ formatDate(ship.shipped_at) }}
+                    </p>
+                    <p v-if="ship.estimated_delivery_date && !ship.delivered_at" class="text-[11px] text-primary">
+                      Entrega estimada: {{ formatShortDateOnly(ship.estimated_delivery_date) }}
+                    </p>
+                    <p v-if="ship.delivered_at" class="text-[11px] text-emerald-300">
+                      Entregado el {{ formatDate(ship.delivered_at) }}
+                    </p>
+                  </div>
+
+                  <span
+                    v-if="publicShipments.length > 1"
+                    class="font-label-caps text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-semibold"
+                    :class="shipmentStatusBadgeClasses(ship.status)"
+                  >
+                    {{ ship.status_label }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="ship.tracking_number"
+                  class="pt-3 border-t border-outline-variant/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <span class="block font-label-caps text-[9.5px] uppercase tracking-wider text-outline">
+                      {{ ship.provider_type === 'local_own_delivery' ? 'Referencia de Entrega' : 'Número de Guía' }}
+                    </span>
+                    <div class="flex items-center gap-2 mt-0.5">
+                      <code class="font-numeric text-sm text-primary font-semibold">
+                        {{ ship.tracking_number }}
+                      </code>
+                      <button
+                        type="button"
+                        class="text-[11px] text-silver hover:text-primary underline"
+                        @click="copyText(ship.tracking_number!)"
+                      >
+                        {{ copiedValue === ship.tracking_number ? 'Copiada' : 'Copiar' }}
+                      </button>
+                    </div>
+                  </div>
+
+                  <a
+                    v-if="ship.provider_type !== 'local_own_delivery' && resolvePublicTrackingUrl(ship.carrier_name, ship.tracking_number, ship.tracking_url)"
+                    :href="resolvePublicTrackingUrl(ship.carrier_name, ship.tracking_number, ship.tracking_url)!"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="theme-btn-primary px-4 py-2.5 text-[11px] shrink-0"
+                  >
+                    <span>Rastrear en {{ ship.carrier_name }}</span>
+                    <span class="material-symbols-outlined text-sm">open_in_new</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- Instrucciones de Pago -->
           <section v-if="paymentDetails" class="theme-card p-6 sm:p-8 space-y-4">
             <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
@@ -247,7 +371,7 @@
                 <span>Pago con tarjeta confirmado</span>
               </p>
               <p class="text-[11px] text-silver-muted">
-                Tu pedido ya quedó confirmado y está en preparación.
+                {{ paidOrderMessage }}
               </p>
             </div>
             <div v-else class="space-y-2 text-xs text-silver-muted">
@@ -568,6 +692,7 @@ import { useFileUpload } from '~/composables/useFileUpload'
 import type { OrderPaymentReceipt, OrderTrackingResponse, PlaceOrderPaymentInfo } from '~/types/shop'
 import { useAuthStore } from '~/stores/auth'
 import { applyLaravelErrors } from '~/utils/formErrors'
+import { resolvePublicTrackingUrl, shipmentStatusBadgeClasses } from '~/utils/shippingCarriers'
 
 const route = useRoute()
 const api = useApi()
@@ -582,6 +707,44 @@ const { data, pending, error: fetchError, refresh } = await useAsyncData(
 )
 
 const order = computed(() => data.value?.order ?? null)
+const publicShipments = computed(() => data.value?.shipments ?? [])
+
+const orderProgressSteps = [
+  { key: 'payment_confirmed', label: 'Pago Confirmado', icon: 'verified' },
+  { key: 'in_roasting_grind', label: 'En Preparación', icon: 'coffee_maker' },
+  { key: 'shipped', label: 'Enviado', icon: 'local_shipping' },
+  { key: 'delivered', label: 'Entregado', icon: 'package_2' },
+]
+
+const currentProgressStep = computed(() => {
+  switch (order.value?.status) {
+    case 'payment_confirmed':
+      return 1
+    case 'in_roasting_grind':
+    case 'ready_for_pickup':
+      return 2
+    case 'shipped':
+      return 3
+    case 'delivered':
+      return 4
+    default:
+      return 0
+  }
+})
+
+const paidOrderMessage = computed(() => {
+  switch (order.value?.status) {
+    case 'delivered':
+      return 'Tu pedido fue entregado.'
+    case 'shipped':
+      return 'Tu pedido va en camino. Puedes rastrearlo directamente con tu número de guía.'
+    case 'in_roasting_grind':
+    case 'ready_for_pickup':
+      return 'Estamos preparando tu pedido para enviarlo.'
+    default:
+      return 'Tu pedido quedó confirmado y pronto pasará a preparación.'
+  }
+})
 
 const { isUploading: isUploadingReceipt, upload: uploadReceiptFile } = useFileUpload()
 const receiptsList = ref<OrderPaymentReceipt[]>([])
@@ -698,6 +861,14 @@ function formatDate(iso: string): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(iso))
+}
+
+function formatShortDateOnly(ymd: string): string {
+  const [year, month, day] = ymd.split('-').map(Number)
+  if (!year || !month || !day) return ymd
+  return new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' }).format(
+    new Date(year, month - 1, day)
+  )
 }
 
 // Conversión silenciosa de invitado a usuario (Vee-Validate + Yup)

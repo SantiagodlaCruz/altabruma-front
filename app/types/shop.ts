@@ -276,9 +276,24 @@ export interface OrderPaymentReceipt {
   created_at: string | null
 }
 
+export interface PublicOrderShipment {
+  id: number
+  provider_type: string
+  carrier_name: string
+  service_level_name?: string | null
+  tracking_number: string | null
+  tracking_url: string | null
+  status: string
+  status_label: string
+  packages_count?: number
+  estimated_delivery_date?: string | null
+  shipped_at: string | null
+  delivered_at: string | null
+}
+
 export interface OrderTrackingResponse {
   order: OrderResource
-  shipments: unknown[]
+  shipments: PublicOrderShipment[]
   status_timeline: Array<{
     id: number
     to_status: string
@@ -462,6 +477,14 @@ export interface AdminOrdersResponse {
   summary: AdminOrderSummary
 }
 
+export interface ShipmentLabelAttachment {
+  id: number
+  url: string
+  original_filename: string | null
+  mime_type?: string | null
+  created_at: string | null
+}
+
 export interface AdminOrderShipment {
   id: number
   uuid: string
@@ -472,9 +495,14 @@ export interface AdminOrderShipment {
   tracking_url: string | null
   status: string
   status_label: string
+  packages_count?: number
+  total_weight_kg?: number
+  actual_label_cost_mxn?: number | null
+  estimated_delivery_date?: string | null
   shipped_at: string | null
   delivered_at: string | null
   notes: string | null
+  label_attachment?: ShipmentLabelAttachment | null
 }
 
 export interface AdminOrderStatusHistory {
@@ -492,6 +520,7 @@ export interface AdminOrderStatusHistory {
 }
 
 export interface AdminOrderDetail extends AdminOrderListItem {
+  total_weight_grams?: number
   financials: {
     subtotal_mxn: number
     discount_total_mxn: number
@@ -1093,4 +1122,66 @@ export interface AdminBusinessAssetsResponse {
     active_value_mxn: number
   }
   team_users: Array<{ id: number; name: string }>
+}
+
+// =========================================================
+// Centro Logístico y Envíos (/admin/envios)
+// =========================================================
+
+export interface AdminShipmentPackingItem {
+  id: number
+  sku: string | null
+  product_name: string
+  variant_label: string | null
+  grind_type: string | null
+  weight_grams: number | null
+  quantity: number
+  is_subscription: boolean
+  batch_code: string | null
+}
+
+export interface AdminShipmentQueueItem {
+  order_id: number
+  order_number: string
+  public_tracking_token: string
+  status: string
+  status_label: string
+  is_guest_order: boolean
+  paid_at: string | null
+  created_at: string | null
+  customer: {
+    name: string | null
+    email: string | null
+    phone: string | null
+  }
+  shipping_address: Partial<ShippingAddressPayload>
+  customer_notes: string | null
+  internal_admin_notes: string | null
+  packing: {
+    items_count: number
+    total_weight_grams: number
+    total_weight_kg: number
+    shipping_charged_mxn: number
+    grand_total_mxn: number
+    items: AdminShipmentPackingItem[]
+  }
+  latest_shipment: AdminOrderShipment | null
+  shipments: AdminOrderShipment[]
+}
+
+export interface AdminShipmentsSummary {
+  to_dispatch_count: number
+  payment_confirmed_count: number
+  in_prep_count: number
+  in_transit_count: number
+  issues_count: number
+  delivered_this_month_count: number
+  delivered_total_count: number
+  shipping_cost_month_mxn: number
+}
+
+export interface AdminShipmentsResponse {
+  queue: AdminShipmentQueueItem[]
+  meta: PaginationMeta
+  summary: AdminShipmentsSummary
 }
