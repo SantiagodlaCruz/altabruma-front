@@ -1005,6 +1005,22 @@ async function onSubmit(values: any, { setErrors }: any) {
     lastOrderPayment.value = response.payment
 
     if (paymentMethodType.value === 'card') {
+      // Con una tarjeta guardada, el backend puede confirmar el cargo off-session de inmediato
+      // (sin pedir Stripe Elements de nuevo). En ese caso solo falta confirmar el pedido.
+      if (response.payment.status === 'succeeded') {
+        await api.post<ConfirmCardPaymentResponse>('/checkout/confirm-card-payment', {
+          public_tracking_token: response.public_tracking_token,
+          payment_intent_id: response.payment.intent_id,
+        })
+
+        cartStore.clearLocalCart()
+        if (authStore.isAuthenticated) {
+          await authStore.fetchUser()
+        }
+        await router.push(`/pedido/${response.public_tracking_token}`)
+        return
+      }
+
       pendingCardOrder.value = response
       cartStore.clearLocalCart()
       return

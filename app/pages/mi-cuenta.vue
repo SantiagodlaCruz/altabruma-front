@@ -156,11 +156,7 @@
           <div class="theme-card p-6 space-y-6">
             <!-- Avatar e Identidad -->
             <div class="flex flex-col items-center text-center space-y-3 border-b border-outline-variant/20 pb-6">
-              <div
-                class="w-16 h-16 rounded-full bg-gradient-to-b from-brand-gold to-brand-gold-dark text-on-primary font-headline-md text-xl font-semibold flex items-center justify-center shadow-lg shadow-black/40"
-              >
-                {{ userInitials }}
-              </div>
+              <UserAvatar :src="authStore.user.avatar_url" :name="authStore.user.name" size="lg" />
               <div class="space-y-1 min-w-0 w-full">
                 <h2 class="font-headline-md text-lg text-on-surface font-normal truncate">
                   {{ authStore.user.name }}
@@ -243,6 +239,7 @@ import AccountCardsSection from '~/components/account/AccountCardsSection.vue'
 import AccountOrdersSection from '~/components/account/AccountOrdersSection.vue'
 import AccountProfileSection from '~/components/account/AccountProfileSection.vue'
 import AccountSubscriptionsSection from '~/components/account/AccountSubscriptionsSection.vue'
+import UserAvatar from '~/components/ui/UserAvatar.vue'
 import { useAuthStore } from '~/stores/auth'
 
 type AccountTabId = 'perfil' | 'pedidos' | 'suscripciones' | 'direcciones' | 'tarjetas'
@@ -334,14 +331,6 @@ function normalizeTab(raw: unknown): AccountTabId {
 }
 
 const activeTab = computed<AccountTabId>(() => normalizeTab(route.query.tab))
-
-const userInitials = computed(() => {
-  const parts = (authStore.user?.name?.trim() || 'AL').split(/\s+/).filter(Boolean)
-  if (parts.length === 1) {
-    return (parts[0] ?? 'AL').slice(0, 2).toUpperCase()
-  }
-  return `${parts[0]?.[0] ?? 'A'}${parts[1]?.[0] ?? 'L'}`.toUpperCase()
-})
 
 const roleLabel = computed(() => {
   if (authStore.isSuperAdmin || authStore.isAdmin) return 'Administrador'

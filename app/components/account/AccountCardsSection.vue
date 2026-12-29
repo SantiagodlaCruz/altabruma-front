@@ -42,7 +42,7 @@
       <span class="flex-1">{{ feedbackError }}</span>
     </div>
 
-    <!-- Formulario Agregar Tarjeta con Previsualización Metálica en Vivo -->
+    <!-- Formulario Agregar Tarjeta: tokenización real con Stripe Elements (SetupIntent) -->
     <section v-if="showForm" class="theme-card p-6 sm:p-8 space-y-6 border-primary/35">
       <div class="border-b border-outline-variant/20 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h3 class="font-headline-md text-xl text-on-surface font-normal">
@@ -50,197 +50,68 @@
         </h3>
         <span class="inline-flex items-center gap-1.5 text-[11px] text-silver-muted">
           <span class="material-symbols-outlined text-sm text-primary">verified_user</span>
-          <span>Solo se guarda referencia segura (últimos 4 dígitos y expiración)</span>
+          <span>{{ isLiveElementsMode ? 'Tokenizada directamente por Stripe' : 'Modo sandbox local' }}</span>
         </span>
       </div>
 
-      <VeeForm
-        v-slot="{ values }"
-        :validation-schema="paymentCardFormSchema"
-        class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"
-        @submit="onSubmitCard"
-      >
-        <!-- Vista previa en tiempo real -->
-        <div class="lg:col-span-5">
-          <div
-            class="relative rounded-2xl p-6 aspect-[1.58/1] flex flex-col justify-between overflow-hidden border border-primary/40 bg-gradient-to-br from-surface-container-highest via-surface-container-low to-surface-container-lowest shadow-2xl shadow-black/50"
-          >
-            <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
-            <div class="flex items-center justify-between relative z-10">
-              <!-- Chip metálico -->
-              <div class="w-10 h-7 rounded-md border border-primary/50 bg-gradient-to-br from-brand-gold/40 to-brand-gold-dark/20 flex items-center justify-center">
-                <div class="w-6 h-4 border border-primary/40 rounded-sm" />
-              </div>
-              <span class="font-label-caps text-xs uppercase tracking-[0.2em] text-primary font-semibold">
-                {{ formatBrandLabel(detectCardBrand(String(values.card_number ?? ''))) }}
-              </span>
-            </div>
+      <div v-if="isMountingStripe" class="p-6 rounded-xl bg-surface-container-lowest border border-outline-variant/25 text-center text-xs text-silver-muted">
+        Cargando formulario cifrado de Stripe...
+      </div>
 
-            <div class="space-y-4 relative z-10">
-              <p class="font-mono text-base sm:text-lg tracking-[0.16em] text-on-surface">
-                {{ formatCardNumberDisplay(String(values.card_number ?? '')) }}
-              </p>
+      <!-- Modo Stripe Elements real (siempre montado en el DOM mientras isLiveElementsMode sea true) -->
+      <div v-if="isLiveElementsMode" v-show="!isMountingStripe" class="space-y-5">
+        <div ref="stripeElementRef" class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/35" />
 
-              <div class="flex items-end justify-between gap-3">
-                <div class="min-w-0">
-                  <span class="block font-label-caps text-[8px] uppercase tracking-widest text-outline">
-                    Titular
-                  </span>
-                  <span class="block font-label-caps text-[11px] uppercase tracking-wider text-silver truncate">
-                    {{ values.cardholder_name || 'NOMBRE DEL TITULAR' }}
-                  </span>
-                </div>
-                <div class="text-right shrink-0">
-                  <span class="block font-label-caps text-[8px] uppercase tracking-widest text-outline">
-                    Vence
-                  </span>
-                  <span class="font-mono text-xs text-silver">
-                    {{ values.exp_month || 'MM' }}/{{ values.exp_year ? String(values.exp_year).slice(-2) : 'AA' }}
-                  </span>
-                </div>
-              </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+          <label class="inline-flex items-center gap-2.5 text-xs text-silver cursor-pointer select-none">
+            <input
+              v-model="makeDefaultOnSubmit"
+              type="checkbox"
+              class="rounded border-outline-variant/40 bg-surface-container-lowest text-primary focus:ring-primary"
+            />
+            <span>Definir como tarjeta principal</span>
+          </label>
+
+          <button type="button" :disabled="isSubmitting || isMountingStripe" class="theme-btn-primary px-7 py-3 text-xs disabled:opacity-50" @click="onConfirmSetup">
+            <span>{{ isSubmitting ? 'Guardando...' : 'Guardar Tarjeta' }}</span>
+            <span class="material-symbols-outlined text-base">lock</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modo sandbox local (sin NUXT_PUBLIC_STRIPE_KEY configurada) -->
+      <div v-else-if="!isMountingStripe" class="space-y-5">
+        <div class="rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/30 space-y-2 text-xs">
+          <div class="flex items-center gap-3 text-on-surface">
+            <span class="material-symbols-outlined text-xl text-primary">credit_card</span>
+            <div>
+              <p class="font-medium">VISA &bull;&bull;&bull;&bull; 4242 (Prueba Stripe Sandbox)</p>
+              <p class="text-[11px] text-silver-muted">Vence 12/{{ String((new Date().getFullYear() + 2)).slice(-2) }} &bull; Se guardará como tarjeta de prueba</p>
             </div>
           </div>
+          <p class="text-[11px] text-silver-muted leading-relaxed pt-1">
+            El entorno actual corre en <strong>Stripe Sandbox</strong>. Para tokenizar tarjetas reales con Stripe Elements, configura
+            <code class="text-primary">STRIPE_KEY</code>, <code class="text-primary">STRIPE_SECRET</code> y
+            <code class="text-primary">NUXT_PUBLIC_STRIPE_KEY</code>.
+          </p>
         </div>
 
-        <!-- Campos Vee-Validate + Yup -->
-        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <div class="sm:col-span-6 space-y-1.5">
-            <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="card-holder">
-              Nombre en la Tarjeta <span class="text-primary">*</span>
-            </label>
-            <VeeField v-slot="{ field, errorMessage }" name="cardholder_name">
-              <input
-                id="card-holder"
-                v-bind="field"
-                type="text"
-                autocomplete="cc-name"
-                placeholder="SANTIAGO DE LA CRUZ"
-                :disabled="isSubmitting"
-                class="theme-input uppercase"
-                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-              />
-            </VeeField>
-            <VeeErrorMessage name="cardholder_name" class="block text-[11px] text-error pt-0.5" />
-          </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+          <label class="inline-flex items-center gap-2.5 text-xs text-silver cursor-pointer select-none">
+            <input
+              v-model="makeDefaultOnSubmit"
+              type="checkbox"
+              class="rounded border-outline-variant/40 bg-surface-container-lowest text-primary focus:ring-primary"
+            />
+            <span>Definir como tarjeta principal</span>
+          </label>
 
-          <div class="sm:col-span-6 space-y-1.5">
-            <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="card-num">
-              Número de Tarjeta (15 o 16 dígitos) <span class="text-primary">*</span>
-            </label>
-            <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="card_number">
-              <input
-                id="card-num"
-                :name="field.name"
-                :value="field.value ?? ''"
-                type="text"
-                inputmode="numeric"
-                maxlength="16"
-                autocomplete="cc-number"
-                placeholder="4242424242424242"
-                :disabled="isSubmitting"
-                class="theme-input font-mono tracking-wider"
-                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                @keydown="blockNonDigitKeys"
-                @input="sanitizeDigits($event, handleChange, 16)"
-                @blur="handleBlur"
-              />
-            </VeeField>
-            <VeeErrorMessage name="card_number" class="block text-[11px] text-error pt-0.5" />
-          </div>
-
-          <div class="sm:col-span-2 space-y-1.5">
-            <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="card-month">
-              Mes (MM) <span class="text-primary">*</span>
-            </label>
-            <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="exp_month">
-              <input
-                id="card-month"
-                :name="field.name"
-                :value="field.value ?? ''"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                autocomplete="cc-exp-month"
-                placeholder="08"
-                :disabled="isSubmitting"
-                class="theme-input font-mono text-center"
-                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                @keydown="blockNonDigitKeys"
-                @input="sanitizeDigits($event, handleChange, 2)"
-                @blur="handleBlur"
-              />
-            </VeeField>
-            <VeeErrorMessage name="exp_month" class="block text-[11px] text-error pt-0.5" />
-          </div>
-
-          <div class="sm:col-span-2 space-y-1.5">
-            <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="card-year">
-              Año (AA/AAAA) <span class="text-primary">*</span>
-            </label>
-            <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="exp_year">
-              <input
-                id="card-year"
-                :name="field.name"
-                :value="field.value ?? ''"
-                type="text"
-                inputmode="numeric"
-                maxlength="4"
-                autocomplete="cc-exp-year"
-                placeholder="2028"
-                :disabled="isSubmitting"
-                class="theme-input font-mono text-center"
-                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                @keydown="blockNonDigitKeys"
-                @input="sanitizeDigits($event, handleChange, 4)"
-                @blur="handleBlur"
-              />
-            </VeeField>
-            <VeeErrorMessage name="exp_year" class="block text-[11px] text-error pt-0.5" />
-          </div>
-
-          <div class="sm:col-span-2 space-y-1.5">
-            <label class="block font-label-caps text-label-caps text-outline uppercase tracking-wider" for="card-cvv">
-              CVV <span class="text-primary">*</span>
-            </label>
-            <VeeField v-slot="{ field, errorMessage, handleChange, handleBlur }" name="cvv">
-              <input
-                id="card-cvv"
-                :name="field.name"
-                :value="field.value ?? ''"
-                type="password"
-                inputmode="numeric"
-                maxlength="4"
-                autocomplete="cc-csc"
-                placeholder="123"
-                :disabled="isSubmitting"
-                class="theme-input font-mono text-center"
-                :class="errorMessage ? 'border-error focus:border-error focus:ring-error' : ''"
-                @keydown="blockNonDigitKeys"
-                @input="sanitizeDigits($event, handleChange, 4)"
-                @blur="handleBlur"
-              />
-            </VeeField>
-            <VeeErrorMessage name="cvv" class="block text-[11px] text-error pt-0.5" />
-          </div>
-
-          <div class="sm:col-span-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-            <label class="inline-flex items-center gap-2.5 text-xs text-silver cursor-pointer select-none">
-              <input
-                v-model="makeDefaultOnSubmit"
-                type="checkbox"
-                class="rounded border-outline-variant/40 bg-surface-container-lowest text-primary focus:ring-primary"
-              />
-              <span>Definir como tarjeta principal</span>
-            </label>
-
-            <button type="submit" :disabled="isSubmitting" class="theme-btn-primary px-7 py-3 text-xs">
-              <span>{{ isSubmitting ? 'Guardando...' : 'Guardar Tarjeta' }}</span>
-              <span class="material-symbols-outlined text-base">lock</span>
-            </button>
-          </div>
+          <button type="button" :disabled="isSubmitting" class="theme-btn-primary px-7 py-3 text-xs" @click="onConfirmSetup">
+            <span>{{ isSubmitting ? 'Guardando...' : 'Guardar Tarjeta de Prueba' }}</span>
+            <span class="material-symbols-outlined text-base">lock</span>
+          </button>
         </div>
-      </VeeForm>
+      </div>
     </section>
 
     <!-- Cargando -->
@@ -325,23 +196,16 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ErrorMessage as VeeErrorMessage,
-  Field as VeeField,
-  Form as VeeForm,
-} from 'vee-validate'
-import {
-  detectCardBrand,
-  formatCardNumberDisplay,
-  paymentCardFormSchema,
-} from '~/schemas/account'
+import type { Stripe, StripeElements } from '@stripe/stripe-js'
+import { useStripe } from '~/composables/useStripe'
 import type { CustomerPaymentMethod } from '~/types/shop'
-import { applyLaravelErrors, blockNonDigitKeys, sanitizeDigits } from '~/utils/formErrors'
 
 const api = useApi()
+const { publishableKey, getStripe } = useStripe()
 
 const isLoading = ref(true)
 const isSubmitting = ref(false)
+const isMountingStripe = ref(false)
 const showForm = ref(false)
 const makeDefaultOnSubmit = ref(true)
 
@@ -349,12 +213,67 @@ const paymentMethods = ref<CustomerPaymentMethod[]>([])
 const feedbackSuccess = ref<string | null>(null)
 const feedbackError = ref<string | null>(null)
 
-function toggleForm() {
+const stripeElementRef = ref<HTMLElement | null>(null)
+let stripeInstance: Stripe | null = null
+let elementsInstance: StripeElements | null = null
+const setupIntentMode = ref<'stripe' | 'sandbox'>('sandbox')
+
+const isLiveElementsMode = computed(() => setupIntentMode.value === 'stripe' && publishableKey.length > 0)
+
+function teardownStripeElements() {
+  elementsInstance = null
+  stripeInstance = null
+}
+
+async function startCardSetup() {
+  isMountingStripe.value = true
+  feedbackError.value = null
+
+  try {
+    const res = await api.post<{ client_secret: string; mode: 'stripe' | 'sandbox' }>(
+      '/account/payment-methods/setup-intent'
+    )
+    setupIntentMode.value = res.mode
+
+    if (res.mode === 'stripe' && publishableKey) {
+      await nextTick()
+      stripeInstance = await getStripe()
+
+      if (stripeInstance && stripeElementRef.value) {
+        elementsInstance = stripeInstance.elements({
+          clientSecret: res.client_secret,
+          appearance: {
+            theme: 'night',
+            variables: {
+              colorPrimary: '#D0AC54',
+              colorBackground: '#141312',
+              colorText: '#E6E1DF',
+              colorDanger: '#FFB4AB',
+              borderRadius: '8px',
+            },
+          },
+        })
+        elementsInstance.create('payment').mount(stripeElementRef.value)
+      }
+    }
+  } catch (err: any) {
+    feedbackError.value = err?.data?.message || 'No se pudo iniciar el guardado de la tarjeta.'
+    showForm.value = false
+  } finally {
+    isMountingStripe.value = false
+  }
+}
+
+async function toggleForm() {
   feedbackSuccess.value = null
   feedbackError.value = null
   showForm.value = !showForm.value
+
   if (showForm.value) {
     makeDefaultOnSubmit.value = paymentMethods.value.length === 0
+    await startCardSetup()
+  } else {
+    teardownStripeElements()
   }
 }
 
@@ -385,35 +304,46 @@ async function fetchPaymentMethods() {
   }
 }
 
-async function onSubmitCard(values: any, { setErrors, resetForm }: any) {
+async function onConfirmSetup() {
   feedbackSuccess.value = null
   feedbackError.value = null
   isSubmitting.value = true
 
   try {
-    const rawDigits = String(values.card_number).replace(/\D+/g, '')
-    const brand = detectCardBrand(rawDigits)
-    const lastFour = rawDigits.slice(-4)
-    const rawYear = String(values.exp_year).trim()
-    const normalizedYear = rawYear.length === 2 ? Number.parseInt(`20${rawYear}`, 10) : Number.parseInt(rawYear, 10)
-    const expMonth = Number.parseInt(String(values.exp_month), 10)
+    let gatewayPaymentMethodId: string
 
-    // PCI-safe: nunca enviamos PAN completo ni CVV al backend; solo metadata tokenizada.
+    if (isLiveElementsMode.value && stripeInstance && elementsInstance) {
+      const { error, setupIntent } = await stripeInstance.confirmSetup({
+        elements: elementsInstance,
+        confirmParams: { return_url: window.location.href },
+        redirect: 'if_required',
+      })
+
+      if (error) {
+        feedbackError.value = error.message || 'No se pudo validar la tarjeta con Stripe.'
+        return
+      }
+
+      gatewayPaymentMethodId = String(setupIntent?.payment_method ?? '')
+      if (!gatewayPaymentMethodId) {
+        feedbackError.value = 'Stripe no devolvió un método de pago válido.'
+        return
+      }
+    } else {
+      gatewayPaymentMethodId = `pm_sim_${Math.random().toString(36).slice(2, 20)}`
+    }
+
     const res = await api.post<{ message: string }>('/account/payment-methods', {
-      gateway: 'stripe',
-      card_brand: brand,
-      card_last_four: lastFour,
-      exp_month: expMonth,
-      exp_year: normalizedYear,
+      gateway_payment_method_id: gatewayPaymentMethodId,
       is_default: makeDefaultOnSubmit.value,
     })
 
     feedbackSuccess.value = res.message
-    resetForm()
     showForm.value = false
+    teardownStripeElements()
     await fetchPaymentMethods()
   } catch (err: any) {
-    feedbackError.value = applyLaravelErrors(err, setErrors)
+    feedbackError.value = err?.data?.message || 'No se pudo guardar la tarjeta.'
   } finally {
     isSubmitting.value = false
   }

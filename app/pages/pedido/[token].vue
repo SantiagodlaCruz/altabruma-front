@@ -21,13 +21,22 @@
 
     <!-- Detalle Completo del Pedido -->
     <template v-else>
-      <div v-if="authStore.isAuthenticated">
+      <div v-if="isOrderOwner">
         <NuxtLink
           to="/mi-cuenta?tab=pedidos"
           class="inline-flex items-center gap-1.5 font-label-caps text-[10px] uppercase tracking-wider text-silver-muted hover:text-primary transition-colors"
         >
           <span class="material-symbols-outlined text-sm">west</span>
           <span>Volver a Mis Pedidos</span>
+        </NuxtLink>
+      </div>
+      <div v-else-if="isAdminViewingOtherOrder">
+        <NuxtLink
+          to="/admin/pedidos"
+          class="inline-flex items-center gap-1.5 font-label-caps text-[10px] uppercase tracking-wider text-silver-muted hover:text-primary transition-colors"
+        >
+          <span class="material-symbols-outlined text-sm">west</span>
+          <span>Volver a Pedidos (Admin)</span>
         </NuxtLink>
       </div>
 
@@ -42,7 +51,14 @@
                 Seguimiento de Pedido
               </span>
               <span
-                class="font-label-caps text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/35 font-semibold"
+                class="font-label-caps text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border font-semibold"
+                :class="
+                  order.status === 'payment_confirmed' || order.status === 'delivered'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    : order.status === 'cancelled' || order.status === 'refunded'
+                      ? 'bg-error-container/35 text-error border-error/40'
+                      : 'bg-primary/15 text-primary border-primary/35'
+                "
               >
                 {{ order.status_label }}
               </span>
@@ -101,7 +117,16 @@
                   Información de Pago
                 </h2>
               </div>
-              <span class="font-label-caps text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded bg-surface-container-highest text-silver">
+              <span
+                class="font-label-caps text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded border font-semibold"
+                :class="
+                  order.paid_at || paymentDetails.status === 'succeeded' || paymentDetails.status === 'paid'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    : paymentDetails.status === 'failed' || paymentDetails.status === 'cancelled'
+                      ? 'bg-error-container/35 text-error border-error/40'
+                      : 'bg-surface-container-highest text-silver border-outline-variant/30'
+                "
+              >
                 {{ paymentStatusLabel }}
               </span>
             </div>
@@ -175,20 +200,20 @@
 
             <!-- Tarjeta -->
             <div v-else-if="order.paid_at || paymentDetails.status === 'succeeded' || paymentDetails.status === 'paid'" class="space-y-2 text-xs text-silver-muted">
-              <p class="text-primary font-medium flex items-center gap-1.5">
+              <p class="text-emerald-400 font-medium flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-base">check_circle</span>
-                <span>Pago con tarjeta confirmado exitosamente (<code class="text-primary">{{ paymentDetails.intent_id || 'Stripe' }}</code>).</span>
+                <span>Pago con tarjeta confirmado</span>
               </p>
               <p class="text-[11px] text-silver-muted">
-                Tu café entró en preparación con asignación automática de lote fresco.
+                Tu pedido ya quedó confirmado y está en preparación.
               </p>
             </div>
             <div v-else class="space-y-2 text-xs text-silver-muted">
               <p>
-                Intento de pago generado con tarjeta (<code class="text-primary">{{ paymentDetails.intent_id || 'Stripe' }}</code>).
+                Pago con tarjeta en proceso de confirmación.
               </p>
               <p class="text-[11px] text-outline">
-                En cuanto la pasarela confirme el cargo vía webhook, el stock reservado pasará a preparación automáticamente.
+                En cuanto se confirme el cargo con tu banco, tu pedido pasará automáticamente a preparación.
               </p>
             </div>
           </section>
@@ -384,7 +409,7 @@
 
           <!-- Confirmación de suscripción vinculada -->
           <section
-            v-if="order.subscription_id && authStore.isAuthenticated"
+            v-if="order.subscription_id && isOrderOwner"
             class="theme-card p-6 sm:p-8 space-y-4 border-primary/50 bg-primary/10"
           >
             <div class="flex items-center gap-2.5 text-primary">
@@ -402,9 +427,9 @@
             </NuxtLink>
           </section>
 
-          <!-- Confirmación cuando ya está autenticado o recién convertido -->
+          <!-- Confirmación cuando el usuario autenticado es dueño del pedido o recién convertido -->
           <section
-            v-else-if="conversionSuccess || authStore.isAuthenticated"
+            v-else-if="isOrderOwner"
             class="theme-card p-6 sm:p-8 space-y-4 border-primary/40"
           >
             <div class="flex items-center gap-2.5 text-primary">
@@ -414,7 +439,7 @@
               </h2>
             </div>
             <p class="text-xs text-silver-muted leading-relaxed">
-              Este pedido está asociado a <strong class="text-on-surface">{{ authStore.user?.email }}</strong>.
+              Este pedido está asociado a <strong class="text-on-surface">{{ order.customer.email || authStore.user?.email }}</strong>.
             </p>
             <NuxtLink to="/mi-cuenta?tab=pedidos" class="theme-btn-primary w-full py-3 px-5">
               <span class="material-symbols-outlined text-base">receipt_long</span>
@@ -422,6 +447,57 @@
             </NuxtLink>
             <NuxtLink to="/tienda" class="theme-btn-secondary w-full py-3 px-5">
               <span>Seguir explorando la tienda</span>
+              <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </NuxtLink>
+          </section>
+
+          <!-- Vista de administrador consultando el pedido de otro cliente -->
+          <section
+            v-else-if="isAdminViewingOtherOrder"
+            class="theme-card p-6 sm:p-8 space-y-4 border-primary/40"
+          >
+            <div class="flex items-center gap-2.5 text-primary">
+              <span class="material-symbols-outlined text-2xl">admin_panel_settings</span>
+              <h2 class="font-headline-md text-xl text-on-surface font-normal">
+                Vista de Administrador
+              </h2>
+            </div>
+            <p v-if="order.is_guest_order" class="text-xs text-silver-muted leading-relaxed">
+              Este pedido fue realizado como invitado por
+              <strong class="text-on-surface">{{ order.customer.name }}</strong>
+              <span v-if="order.customer.email"> ({{ order.customer.email }})</span>.
+            </p>
+            <p v-else class="text-xs text-silver-muted leading-relaxed">
+              Este pedido pertenece a la cuenta de
+              <strong class="text-on-surface">{{ order.customer.name }}</strong>
+              <span v-if="order.customer.email"> ({{ order.customer.email }})</span>.
+            </p>
+            <NuxtLink to="/admin/pedidos" class="theme-btn-primary w-full py-3 px-5">
+              <span class="material-symbols-outlined text-base">local_shipping</span>
+              <span>Gestionar en Pedidos</span>
+            </NuxtLink>
+            <NuxtLink to="/admin/finanzas" class="theme-btn-secondary w-full py-3 px-5">
+              <span>Volver a Finanzas</span>
+              <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </NuxtLink>
+          </section>
+
+          <!-- Usuario autenticado (no admin) consultando enlace público de otro pedido -->
+          <section
+            v-else-if="authStore.isAuthenticated"
+            class="theme-card p-6 sm:p-8 space-y-4 border-outline-variant/35"
+          >
+            <div class="flex items-center gap-2.5 text-primary">
+              <span class="material-symbols-outlined text-2xl">local_shipping</span>
+              <h2 class="font-headline-md text-xl text-on-surface font-normal">
+                Seguimiento Público
+              </h2>
+            </div>
+            <p class="text-xs text-silver-muted leading-relaxed">
+              Estás consultando el enlace público de seguimiento de este pedido. No está vinculado a tu cuenta actual.
+            </p>
+            <NuxtLink to="/tienda" class="theme-btn-secondary w-full py-3 px-5">
+              <span>Volver a la Tienda</span>
               <span class="material-symbols-outlined text-base">arrow_forward</span>
             </NuxtLink>
           </section>
@@ -463,6 +539,18 @@ const { data, pending, error: fetchError, refresh } = await useAsyncData(
 )
 
 const order = computed(() => data.value?.order ?? null)
+
+const isOrderOwner = computed(() => {
+  if (conversionSuccess.value) return true
+  if (!authStore.isAuthenticated || !order.value || order.value.is_guest_order) return false
+  const userEmail = authStore.user?.email?.trim().toLowerCase()
+  const orderEmail = order.value.customer?.email?.trim().toLowerCase()
+  return Boolean(userEmail && orderEmail && userEmail === orderEmail)
+})
+
+const isAdminViewingOtherOrder = computed(() => {
+  return authStore.isAuthenticated && authStore.isAdmin && !isOrderOwner.value
+})
 
 useHead(() => ({
   title: order.value

@@ -716,6 +716,52 @@ export interface AdminDirectSalesResponse {
   }
 }
 
+export interface AdminOnlineSaleItem {
+  product_name: string
+  variant_name: string
+  quantity: number
+  unit_price_mxn: number
+  line_total_mxn: number
+}
+
+export interface AdminOnlineSale {
+  id: number
+  order_number: string
+  public_tracking_token: string
+  created_at: string | null
+  paid_at: string | null
+  status: string
+  status_label: string
+  is_guest_order: boolean
+  customer_name: string
+  customer_email: string | null
+  payment_method: string | null
+  payment_method_label: string
+  payment_status: 'paid' | 'pending' | 'cancelled'
+  is_paid: boolean
+  subtotal_mxn: number
+  shipping_mxn: number
+  tax_mxn: number
+  discount_mxn: number
+  grand_total_mxn: number
+  has_subscription: boolean
+  units_count: number
+  items: AdminOnlineSaleItem[]
+}
+
+export interface AdminOnlineSalesResponse {
+  sales: AdminOnlineSale[]
+  meta: PaginationMeta
+  summary: {
+    orders_count: number
+    paid_count: number
+    paid_total_mxn: number
+    pending_count: number
+    pending_total_mxn: number
+    avg_ticket_mxn: number
+  }
+}
+
 export interface AdminBusinessExpense {
   id: number
   spent_at: string

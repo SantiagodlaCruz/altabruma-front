@@ -1015,7 +1015,7 @@ function formatPaymentStatus(status: string): string {
 
 function paymentBadgeClasses(status: string): string {
   if (status === 'succeeded') {
-    return 'bg-primary/15 text-primary border-primary/35'
+    return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
   }
   if (status === 'failed' || status === 'cancelled') {
     return 'bg-error-container/30 text-error border-error/40'
@@ -1027,7 +1027,7 @@ function orderStatusClasses(status: string): string {
   switch (status) {
     case 'delivered':
     case 'payment_confirmed':
-      return 'bg-primary text-on-primary border-primary'
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
     case 'in_roasting_grind':
     case 'ready_for_pickup':
     case 'shipped':

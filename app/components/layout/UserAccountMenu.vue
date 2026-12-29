@@ -14,11 +14,7 @@
       aria-label="Menú de cuenta de usuario"
       @click="isOpen = !isOpen"
     >
-      <span
-        class="w-7 h-7 rounded-full bg-gradient-to-b from-brand-gold to-brand-gold-dark text-on-primary font-label-caps text-[10px] font-bold flex items-center justify-center shrink-0 shadow-sm"
-      >
-        {{ userInitials }}
-      </span>
+      <UserAvatar :src="authStore.user?.avatar_url" :name="authStore.user?.name" size="sm" />
       <span class="hidden sm:inline font-body-sm text-xs font-medium text-on-surface max-w-[110px] truncate">
         {{ firstName }}
       </span>
@@ -49,11 +45,7 @@
 
         <!-- Cabecera del Usuario -->
         <div class="p-4 border-b border-outline-variant/20 flex items-center gap-3">
-          <div
-            class="w-10 h-10 rounded-full bg-gradient-to-b from-brand-gold to-brand-gold-dark text-on-primary font-label-caps text-xs font-bold flex items-center justify-center shrink-0"
-          >
-            {{ userInitials }}
-          </div>
+          <UserAvatar :src="authStore.user?.avatar_url" :name="authStore.user?.name" size="md" />
           <div class="min-w-0 flex-1 space-y-0.5">
             <p class="text-xs font-semibold text-on-surface truncate">
               {{ authStore.user?.name }}
@@ -122,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import UserAvatar from '~/components/ui/UserAvatar.vue'
 import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
@@ -141,16 +134,6 @@ const menuItems = [
 const firstName = computed(() => {
   const full = authStore.user?.name?.trim() || 'Miembro'
   return full.split(/\s+/)[0] || full
-})
-
-const userInitials = computed(() => {
-  const parts = (authStore.user?.name?.trim() || 'AL').split(/\s+/).filter(Boolean)
-  if (parts.length === 1) {
-    return (parts[0] ?? 'AL').slice(0, 2).toUpperCase()
-  }
-  const first = parts[0]?.[0] ?? 'A'
-  const second = parts[1]?.[0] ?? 'L'
-  return `${first}${second}`.toUpperCase()
 })
 
 const roleLabel = computed(() => {

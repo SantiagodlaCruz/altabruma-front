@@ -333,12 +333,13 @@ function statusBadgeClasses(status: string): string {
     case 'pending_payment':
       return 'bg-primary/15 text-primary border-primary/40'
     case 'payment_confirmed':
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
     case 'in_roasting_grind':
     case 'ready_for_pickup':
     case 'shipped':
       return 'bg-surface-container-highest text-silver border-outline/40'
     case 'delivered':
-      return 'bg-primary text-on-primary border-primary'
+      return 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
     case 'cancelled':
     case 'refunded':
       return 'bg-error-container/35 text-error border-error/40'

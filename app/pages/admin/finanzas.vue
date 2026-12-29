@@ -398,6 +398,15 @@
     </section>
 
     <!-- =================================================== -->
+    <!-- TAB 1B: VENTAS EN LÍNEA                             -->
+    <!-- =================================================== -->
+    <AdminOnlineSalesTab
+      v-if="activeTab === 'online'"
+      ref="onlineSalesTabRef"
+      :period-query="buildPeriodQuery()"
+    />
+
+    <!-- =================================================== -->
     <!-- TAB 2: VENTAS DIRECTAS                              -->
     <!-- =================================================== -->
     <section v-if="activeTab === 'ventas'" class="space-y-6">
@@ -826,6 +835,7 @@ import AdminCashCutsTab from '~/components/admin/AdminCashCutsTab.vue'
 import AdminDirectSaleModal from '~/components/admin/AdminDirectSaleModal.vue'
 import AdminExpenseModal from '~/components/admin/AdminExpenseModal.vue'
 import AdminNavBar from '~/components/admin/AdminNavBar.vue'
+import AdminOnlineSalesTab from '~/components/admin/AdminOnlineSalesTab.vue'
 import BaseField from '~/components/ui/BaseField.vue'
 import BaseNumberInput from '~/components/ui/BaseNumberInput.vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
@@ -852,7 +862,7 @@ const config = useRuntimeConfig()
 const authStore = useAuthStore()
 const tokenCookie = useCookie<string | null>('auth_token')
 
-type TabKey = 'resumen' | 'ventas' | 'gastos' | 'cortes' | 'tarifas'
+type TabKey = 'resumen' | 'online' | 'ventas' | 'gastos' | 'cortes' | 'tarifas'
 
 const activeTab = ref<TabKey>('resumen')
 const isLoading = ref(false)
@@ -862,6 +872,7 @@ const feedbackType = ref<'success' | 'error'>('success')
 
 const subTabs: Array<{ key: TabKey; label: string; icon: string }> = [
   { key: 'resumen', label: 'Resumen Ejecutivo', icon: 'dashboard' },
+  { key: 'online', label: 'Ventas en Línea', icon: 'storefront' },
   { key: 'ventas', label: 'Ventas Directas', icon: 'point_of_sale' },
   { key: 'gastos', label: 'Gastos y Movimientos', icon: 'payments' },
   { key: 'cortes', label: 'Cierres y Conciliación', icon: 'receipt' },
@@ -954,6 +965,7 @@ const expensesSummary = ref({ expenses_total_mxn: 0, capital_contributions_total
 const expenseFilters = reactive({ search: '', entry_type: 'all', category: 'all' })
 
 const cashCutsTabRef = ref<InstanceType<typeof AdminCashCutsTab> | null>(null)
+const onlineSalesTabRef = ref<InstanceType<typeof AdminOnlineSalesTab> | null>(null)
 
 // Modales
 const isSaleModalOpen = ref(false)
@@ -1032,6 +1044,7 @@ async function refreshActiveTab() {
   isLoading.value = true
   try {
     await Promise.all([fetchDashboard(), fetchTariffs()])
+    if (activeTab.value === 'online') await onlineSalesTabRef.value?.refresh()
     if (activeTab.value === 'ventas') await fetchDirectSales()
     if (activeTab.value === 'gastos') await fetchExpenses()
     if (activeTab.value === 'cortes') await cashCutsTabRef.value?.refresh()

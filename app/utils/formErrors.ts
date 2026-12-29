@@ -75,6 +75,7 @@ export function blockNonDigitKeys(event: KeyboardEvent): void {
   ])
 
   if (
+    !event.key ||
     allowedKeys.has(event.key) ||
     event.ctrlKey ||
     event.metaKey ||

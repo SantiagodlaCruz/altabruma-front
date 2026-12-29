@@ -131,7 +131,8 @@
 </template>
 
 <script setup lang="ts">
-import { loadStripe, type Stripe, type StripeElements } from '@stripe/stripe-js'
+import type { Stripe, StripeElements } from '@stripe/stripe-js'
+import { useStripe } from '~/composables/useStripe'
 import type { ConfirmCardPaymentResponse, CustomerPaymentMethod } from '~/types/shop'
 
 const props = defineProps<{
@@ -151,7 +152,7 @@ const emit = defineEmits<{
 }>()
 
 const api = useApi()
-const config = useRuntimeConfig()
+const { publishableKey, getStripe } = useStripe()
 
 const stripeElementRef = ref<HTMLElement | null>(null)
 const isMountingStripe = ref(false)
@@ -161,9 +162,8 @@ const errorMessage = ref<string | null>(null)
 let stripeInstance: Stripe | null = null
 let elementsInstance: StripeElements | null = null
 
-const publishableKey = computed(() => String(config.public.stripePublishableKey || '').trim())
 const isLiveElementsMode = computed(
-  () => props.mode === 'stripe' && publishableKey.value.length > 0 && Boolean(props.clientSecret)
+  () => props.mode === 'stripe' && publishableKey.length > 0 && Boolean(props.clientSecret)
 )
 
 const selectedSavedCard = computed(
@@ -186,7 +186,7 @@ onMounted(async () => {
   errorMessage.value = null
 
   try {
-    stripeInstance = await loadStripe(publishableKey.value)
+    stripeInstance = await getStripe()
     if (!stripeInstance || !stripeElementRef.value) {
       errorMessage.value = 'No se pudo inicializar Stripe en este navegador.'
       return
