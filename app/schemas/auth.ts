@@ -83,3 +83,33 @@ export const convertGuestOrderSchema = toTypedSchema(
       .oneOf([yup.ref('password')], 'Las contraseñas no coinciden.'),
   })
 )
+
+export const forgotPasswordSchema = toTypedSchema(
+  yup.object({
+    email: yup
+      .string()
+      .trim()
+      .required('El correo electrónico es requerido.')
+      .email('Ingresa un correo electrónico válido.')
+      .matches(EMAIL_DOMAIN_REGEX, 'Ingresa un correo electrónico con dominio válido.')
+      .max(150, 'Máximo 150 caracteres.'),
+  })
+)
+
+export const resetPasswordSchema = toTypedSchema(
+  yup.object({
+    password: yup
+      .string()
+      .required('La nueva contraseña es requerida.')
+      .min(8, 'La contraseña debe contener al menos 8 caracteres.')
+      .max(64, 'Máximo 64 caracteres.')
+      .matches(
+        PASSWORD_STRENGTH_REGEX,
+        'La contraseña debe incluir al menos una letra y un número.'
+      ),
+    password_confirmation: yup
+      .string()
+      .required('Confirma tu nueva contraseña.')
+      .oneOf([yup.ref('password')], 'Las contraseñas no coinciden.'),
+  })
+)

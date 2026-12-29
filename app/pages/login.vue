@@ -12,6 +12,6 @@ definePageMeta({
 })
 
 useHead({
-  title: 'Acceso Exclusivo · ALTABRUMA Café de Estricta Altura',
+  title: 'Iniciar Sesión · ALTABRUMA Café de Estricta Altura',
 })
 </script>

@@ -14,6 +14,8 @@ export interface User {
   email: string
   phone?: string | null
   is_active: boolean
+  email_verified_at?: string | null
+  is_email_verified?: boolean
   roles?: string[]
   permissions?: string[]
   subscription_eligibility?: SubscriptionEligibility
@@ -25,6 +27,7 @@ export interface AuthResponse {
   message: string
   user: User
   token: string
+  verification_email_sent?: boolean
 }
 
 export interface ApiValidationError {

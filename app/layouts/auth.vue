@@ -6,41 +6,21 @@
     <!-- Luz atmosférica sutil de fondo -->
     <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[32rem] h-[32rem] bg-primary/10 rounded-full blur-3xl pointer-events-none z-0"></div>
 
-    <!-- Header Superior Minimalista -->
-    <header class="w-full border-b border-outline-variant/15 bg-surface/80 backdrop-blur-md sticky top-0 z-40 transition-colors duration-200">
-      <div class="max-w-7xl mx-auto px-6 md:px-12 h-20 flex items-center justify-between">
-        <!-- Regreso sutil a tienda -->
+    <!-- Enlace discreto de regreso sin navbar ni logo duplicado -->
+    <div class="w-full px-6 md:px-12 pt-6 relative z-20">
+      <div class="max-w-7xl mx-auto flex items-center justify-start">
         <NuxtLink
           to="/tienda"
           class="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors duration-200 font-label-caps text-label-caps uppercase group"
         >
           <span class="material-symbols-outlined text-base transition-transform group-hover:-translate-x-1">west</span>
-          <span>Ir a la tienda</span>
+          <span>Volver a la tienda</span>
         </NuxtLink>
-
-        <!-- Logotipo Oficial Central -->
-        <NuxtLink to="/" class="inline-flex items-center justify-center group">
-          <img
-            src="/images/altabruma-logo.png"
-            alt="ALTABRUMA"
-            width="768"
-            height="546"
-            class="h-11 sm:h-12 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
-          />
-        </NuxtLink>
-
-        <!-- Navegación complementaria sutil -->
-        <nav class="hidden md:flex items-center gap-8 font-body-sm text-body-sm text-on-surface-variant">
-          <NuxtLink to="/" class="hover:text-primary transition-colors duration-200">Inicio</NuxtLink>
-          <NuxtLink to="/tienda" class="hover:text-primary transition-colors duration-200">Tienda</NuxtLink>
-          <NuxtLink to="/#origen" class="hover:text-primary transition-colors duration-200">Origen</NuxtLink>
-        </nav>
-        <div class="md:hidden w-6"></div>
       </div>
-    </header>
+    </div>
 
     <!-- Contenedor Principal: Centro Editorial Espacioso -->
-    <main class="flex-grow flex items-center justify-center px-6 py-12 md:py-16 relative z-10">
+    <main class="flex-grow flex items-center justify-center px-6 py-8 md:py-12 relative z-10">
       <slot />
     </main>
 

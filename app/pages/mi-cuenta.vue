@@ -26,6 +26,110 @@
         </NuxtLink>
       </div>
 
+      <!-- Banner de verificación de correo pendiente -->
+      <div
+        v-if="authStore.user.is_email_verified === false"
+        class="rounded-xl border px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-300"
+        :class="
+          resendStatus === 'sent'
+            ? 'border-emerald-500/45 bg-emerald-500/10'
+            : resendStatus === 'error'
+              ? 'border-error/45 bg-error-container/30'
+              : 'border-primary/40 bg-primary/10'
+        "
+      >
+        <div class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined text-xl shrink-0 mt-0.5"
+            :class="
+              resendStatus === 'sent'
+                ? 'text-emerald-400'
+                : resendStatus === 'error'
+                  ? 'text-error'
+                  : 'text-primary'
+            "
+          >
+            {{
+              resendStatus === 'sent'
+                ? 'mark_email_read'
+                : resendStatus === 'error'
+                  ? 'error'
+                  : 'mail_lock'
+            }}
+          </span>
+          <div class="space-y-1">
+            <p class="text-xs font-semibold text-on-surface">
+              {{
+                resendStatus === 'sent'
+                  ? '¡Correo de confirmación enviado!'
+                  : resendStatus === 'error'
+                    ? 'No se pudo reenviar el correo'
+                    : 'Confirma tu correo electrónico'
+              }}
+            </p>
+            <p
+              v-if="resendStatus === 'sent'"
+              class="text-[11px] text-emerald-200/90 leading-relaxed"
+            >
+              Enviamos un nuevo enlace a <strong class="text-on-surface">{{ authStore.user.email }}</strong>. Revisa tu bandeja de entrada y también la carpeta de spam o promociones.
+            </p>
+            <p
+              v-else-if="resendStatus === 'error'"
+              class="text-[11px] text-error leading-relaxed"
+            >
+              {{ resendMessage }}
+            </p>
+            <p
+              v-else
+              class="text-[11px] text-silver-muted leading-relaxed"
+            >
+              Enviamos un enlace de confirmación a <strong class="text-on-surface">{{ authStore.user.email }}</strong>.
+            </p>
+            <button
+              v-if="activeTab !== 'perfil'"
+              type="button"
+              class="text-[11px] text-primary/90 hover:text-primary underline decoration-primary/40 underline-offset-4 transition-colors"
+              @click="switchTab('perfil')"
+            >
+              ¿Correo incorrecto? Corregir en Mi Perfil
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          :disabled="isResendingVerification || resendCooldown > 0"
+          class="px-4 py-2.5 text-[11px] shrink-0 transition-all duration-200 disabled:cursor-not-allowed"
+          :class="
+            resendCooldown > 0 && resendStatus === 'sent'
+              ? 'inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/45 bg-emerald-500/20 text-emerald-200 font-label-caps uppercase tracking-wider font-semibold'
+              : 'theme-btn-primary disabled:opacity-60'
+          "
+          @click="handleResendVerification"
+        >
+          <span
+            class="material-symbols-outlined text-sm"
+            :class="isResendingVerification ? 'animate-spin' : ''"
+          >
+            {{
+              isResendingVerification
+                ? 'progress_activity'
+                : resendCooldown > 0 && resendStatus === 'sent'
+                  ? 'check_circle'
+                  : 'send'
+            }}
+          </span>
+          <span class="font-numeric">
+            {{
+              isResendingVerification
+                ? 'Enviando...'
+                : resendCooldown > 0 && resendStatus === 'sent'
+                  ? `Enviado (${resendCooldown}s)`
+                  : 'Reenviar correo'
+            }}
+          </span>
+        </button>
+      </div>
+
       <!-- Barra Horizontal Móvil (< lg) -->
       <div class="lg:hidden flex items-center gap-2 overflow-x-auto pb-2 -mx-1 px-1">
         <button
@@ -69,6 +173,20 @@
                 class="font-label-caps text-[9.5px] uppercase tracking-[0.16em] px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/35 font-semibold"
               >
                 {{ roleLabel }}
+              </span>
+              <span
+                v-if="authStore.user.is_email_verified === true"
+                class="inline-flex items-center gap-1 text-[10px] text-primary/90 font-medium"
+              >
+                <span class="material-symbols-outlined text-[13px]">verified</span>
+                <span>Correo confirmado</span>
+              </span>
+              <span
+                v-else-if="authStore.user.is_email_verified === false"
+                class="inline-flex items-center gap-1 text-[10px] text-silver-muted"
+              >
+                <span class="material-symbols-outlined text-[13px] text-primary">schedule</span>
+                <span>Correo pendiente de confirmar</span>
               </span>
             </div>
 
@@ -138,6 +256,66 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const isCheckingAuth = ref(true)
+const resendStatus = ref<'idle' | 'sending' | 'sent' | 'error'>('idle')
+const resendMessage = ref<string | null>(null)
+const resendCooldown = ref(0)
+let cooldownTimer: ReturnType<typeof setInterval> | null = null
+
+const isResendingVerification = computed(() => resendStatus.value === 'sending')
+
+function startResendCooldown(seconds = 60) {
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer)
+  }
+  resendCooldown.value = seconds
+  cooldownTimer = setInterval(() => {
+    resendCooldown.value -= 1
+    if (resendCooldown.value <= 0) {
+      resendCooldown.value = 0
+      if (cooldownTimer) {
+        clearInterval(cooldownTimer)
+        cooldownTimer = null
+      }
+      if (resendStatus.value === 'sent') {
+        resendStatus.value = 'idle'
+      }
+    }
+  }, 1000)
+}
+
+async function handleResendVerification() {
+  if (isResendingVerification.value || resendCooldown.value > 0) return
+
+  resendStatus.value = 'sending'
+  resendMessage.value = null
+
+  try {
+    const response = await authStore.resendVerificationEmail()
+    resendMessage.value = response.message
+    if (response.already_verified) {
+      await authStore.fetchUser()
+      resendStatus.value = 'idle'
+      return
+    }
+    resendStatus.value = 'sent'
+    startResendCooldown(60)
+  } catch (err: any) {
+    const status = err?.response?.status ?? err?.statusCode ?? err?.status
+    if (status === 429) {
+      resendMessage.value = 'Has solicitado varios reenvíos seguidos. Espera un minuto antes de intentar de nuevo.'
+    } else {
+      resendMessage.value = err?.data?.message || 'No se pudo reenviar el correo de confirmación. Intenta de nuevo en unos minutos.'
+    }
+    resendStatus.value = 'error'
+  }
+}
+
+onUnmounted(() => {
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer)
+    cooldownTimer = null
+  }
+})
 
 const accountTabs: Array<{ id: AccountTabId; label: string; icon: string }> = [
   { id: 'perfil', label: 'Mi Perfil', icon: 'person' },

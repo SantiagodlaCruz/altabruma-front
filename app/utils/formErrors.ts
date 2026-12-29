@@ -41,7 +41,12 @@ export function applyLaravelErrors(
   }
 
   if (!err?.response && !err?.status && !err?.statusCode) {
-    return 'No se pudo conectar con el servidor de Altabruma. Asegúrate de que el backend esté en ejecución.'
+    if (err?.name === 'FetchError' || Boolean(err?.request)) {
+      return 'No se pudo conectar con el servidor de Altabruma. Asegúrate de que el backend esté en ejecución.'
+    }
+
+    console.error('[applyLaravelErrors] Error inesperado en cliente:', err)
+    return 'Ocurrió un error inesperado. Recarga la página e intenta nuevamente.'
   }
 
   return (

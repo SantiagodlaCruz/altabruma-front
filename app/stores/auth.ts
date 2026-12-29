@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { acceptHMRUpdate, defineStore } from 'pinia'
 import type { User, AuthResponse } from '~/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -109,6 +109,65 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function forgotPassword(email: string) {
+    isLoading.value = true
+    try {
+      return await api.post<{ message: string }>('/auth/forgot-password', { email })
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function resetPassword(payload: {
+    token: string
+    email: string
+    password: string
+    password_confirmation: string
+  }) {
+    isLoading.value = true
+    try {
+      return await api.post<{ message: string }>('/auth/reset-password', payload)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function verifyEmail(payload: {
+    id: number
+    hash: string
+    expires: number
+    signature: string
+  }) {
+    isLoading.value = true
+    try {
+      const response = await api.post<{
+        message: string
+        already_verified: boolean
+        user: User
+      }>('/auth/email/verify', payload)
+
+      if (user.value && user.value.id === response.user.id) {
+        user.value = response.user
+      }
+
+      return response
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function resendVerificationEmail() {
+    isLoading.value = true
+    try {
+      return await api.post<{
+        message: string
+        already_verified: boolean
+      }>('/auth/email/resend')
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     user,
     token,
@@ -122,6 +181,14 @@ export const useAuthStore = defineStore('auth', () => {
     convertGuestOrder,
     fetchUser,
     logout,
+    forgotPassword,
+    resetPassword,
+    verifyEmail,
+    resendVerificationEmail,
   }
 })
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useAuthStore, import.meta.hot))
+}
 
