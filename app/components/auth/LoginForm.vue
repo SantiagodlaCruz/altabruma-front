@@ -40,16 +40,22 @@
 
       <!-- Alertas de estado API -->
       <div v-if="generalError" class="mb-5">
-        <div class="rounded p-3.5 bg-error-container/30 border border-error/40 text-error text-xs flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
+        <div class="rounded-lg p-3.5 bg-error-container/30 border border-error/40 text-error text-xs flex items-start gap-2.5">
+          <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4m0 4h.01" />
+          </svg>
           <div class="flex-1">{{ generalError }}</div>
-          <button type="button" class="text-error/70 hover:text-error text-sm" @click="generalError = null">&times;</button>
+          <button type="button" class="text-error/70 hover:text-error leading-none" aria-label="Cerrar aviso" @click="generalError = null">&times;</button>
         </div>
       </div>
 
       <div v-if="successMessage" class="mb-5">
-        <div class="rounded p-3.5 bg-primary/15 border border-primary/40 text-primary text-xs flex items-center gap-2.5">
-          <span class="material-symbols-outlined text-base shrink-0">check_circle</span>
+        <div class="rounded-lg p-3.5 bg-primary/15 border border-primary/40 text-primary text-xs flex items-center gap-2.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
           <span>{{ successMessage }}</span>
         </div>
       </div>
@@ -150,9 +156,16 @@
                 :aria-label="showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
                 @click="showLoginPassword = !showLoginPassword"
               >
-                <span class="material-symbols-outlined text-lg">
-                  {{ showLoginPassword ? 'visibility_off' : 'visibility' }}
-                </span>
+                <svg v-if="showLoginPassword" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83" />
+                  <path d="M9.88 5.08A10.94 10.94 0 0 1 12 4.88c5.05 0 8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76 16.47 16.47 0 0 1-3.16 4.19" />
+                  <path d="M6.61 6.61A16.53 16.53 0 0 0 2.46 11.1a1.93 1.93 0 0 0 0 1.76C3.73 15.38 6.95 19.12 12 19.12a10.6 10.6 0 0 0 5.39-1.46" />
+                  <path d="m2 2 20 20" />
+                </svg>
+                <svg v-else class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.46 12.88a1.93 1.93 0 0 1 0-1.76C3.73 8.62 6.95 4.88 12 4.88s8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76C20.27 15.38 17.05 19.12 12 19.12s-8.27-3.74-9.54-6.24Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
               </button>
             </div>
           </VeeField>
@@ -165,7 +178,9 @@
           class="theme-btn-primary w-full py-3.5 px-6 mt-2"
         >
           <span>{{ authStore.isLoading ? 'Verificando...' : 'Acceder a mi cuenta' }}</span>
-          <span class="material-symbols-outlined text-base">arrow_forward</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
         </button>
       </VeeForm>
 
@@ -279,9 +294,16 @@
                 :aria-label="showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
                 @click="showRegisterPassword = !showRegisterPassword"
               >
-                <span class="material-symbols-outlined text-lg">
-                  {{ showRegisterPassword ? 'visibility_off' : 'visibility' }}
-                </span>
+                <svg v-if="showRegisterPassword" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83" />
+                  <path d="M9.88 5.08A10.94 10.94 0 0 1 12 4.88c5.05 0 8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76 16.47 16.47 0 0 1-3.16 4.19" />
+                  <path d="M6.61 6.61A16.53 16.53 0 0 0 2.46 11.1a1.93 1.93 0 0 0 0 1.76C3.73 15.38 6.95 19.12 12 19.12a10.6 10.6 0 0 0 5.39-1.46" />
+                  <path d="m2 2 20 20" />
+                </svg>
+                <svg v-else class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.46 12.88a1.93 1.93 0 0 1 0-1.76C3.73 8.62 6.95 4.88 12 4.88s8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76C20.27 15.38 17.05 19.12 12 19.12s-8.27-3.74-9.54-6.24Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
               </button>
             </div>
           </VeeField>
@@ -315,9 +337,16 @@
                 :aria-label="showRegisterConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'"
                 @click="showRegisterConfirmPassword = !showRegisterConfirmPassword"
               >
-                <span class="material-symbols-outlined text-lg">
-                  {{ showRegisterConfirmPassword ? 'visibility_off' : 'visibility' }}
-                </span>
+                <svg v-if="showRegisterConfirmPassword" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83" />
+                  <path d="M9.88 5.08A10.94 10.94 0 0 1 12 4.88c5.05 0 8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76 16.47 16.47 0 0 1-3.16 4.19" />
+                  <path d="M6.61 6.61A16.53 16.53 0 0 0 2.46 11.1a1.93 1.93 0 0 0 0 1.76C3.73 15.38 6.95 19.12 12 19.12a10.6 10.6 0 0 0 5.39-1.46" />
+                  <path d="m2 2 20 20" />
+                </svg>
+                <svg v-else class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.46 12.88a1.93 1.93 0 0 1 0-1.76C3.73 8.62 6.95 4.88 12 4.88s8.27 3.74 9.54 6.24a1.93 1.93 0 0 1 0 1.76C20.27 15.38 17.05 19.12 12 19.12s-8.27-3.74-9.54-6.24Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
               </button>
             </div>
           </VeeField>
@@ -330,9 +359,16 @@
           class="theme-btn-primary w-full py-3.5 px-6 mt-2"
         >
           <span>{{ authStore.isLoading ? 'Creando cuenta...' : 'Completar Registro' }}</span>
-          <span class="material-symbols-outlined text-base">arrow_forward</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
         </button>
       </VeeForm>
+
+      <!-- Alta/Acceso rápido con Google debajo del formulario principal -->
+      <div class="mt-6">
+        <GoogleSignInButton />
+      </div>
 
       <!-- Opción explícita: Comprar o Continuar como Invitado -->
       <div class="pt-6 mt-6 border-t border-outline-variant/20 space-y-2.5 text-center">
@@ -340,7 +376,11 @@
           :to="guestContinueRoute"
           class="theme-btn-secondary w-full py-3 px-5 hover:border-primary/60 hover:text-primary"
         >
-          <span class="material-symbols-outlined text-base text-primary">shopping_bag</span>
+          <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
           <span>
             {{
               cartStore.itemsCount > 0
@@ -348,7 +388,9 @@
                 : 'Continuar como invitado'
             }}
           </span>
-          <span class="material-symbols-outlined text-base">arrow_forward</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
         </NuxtLink>
         <p class="font-body-sm text-[11px] text-outline leading-relaxed">
           Compra sin crear cuenta previa; al finalizar podrás guardar tu pedido si lo deseas.
@@ -373,6 +415,7 @@ import {
   Field as VeeField,
   Form as VeeForm,
 } from 'vee-validate'
+import GoogleSignInButton from '~/components/auth/GoogleSignInButton.vue'
 import { loginSchema, registerSchema } from '~/schemas/auth'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'

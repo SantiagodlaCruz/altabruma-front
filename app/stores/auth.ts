@@ -55,6 +55,34 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function loginWithGoogle(credential: string) {
+    isLoading.value = true
+    try {
+      const response = await api.post<AuthResponse>('/auth/google', { credential })
+
+      token.value = response.token
+      user.value = response.user
+
+      return response
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function loginWithGoogleAccessToken(accessToken: string) {
+    isLoading.value = true
+    try {
+      const response = await api.post<AuthResponse>('/auth/google', { access_token: accessToken })
+
+      token.value = response.token
+      user.value = response.user
+
+      return response
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   async function convertGuestOrder(payload: {
     public_tracking_token: string
     password: string
@@ -178,6 +206,8 @@ export const useAuthStore = defineStore('auth', () => {
     isSuperAdmin,
     login,
     register,
+    loginWithGoogle,
+    loginWithGoogleAccessToken,
     convertGuestOrder,
     fetchUser,
     logout,
