@@ -4,10 +4,12 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <BaseConfirmModal />
   </div>
 </template>
 
 <script setup lang="ts">
+import BaseConfirmModal from '~/components/ui/BaseConfirmModal.vue'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 

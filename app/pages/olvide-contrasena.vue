@@ -119,6 +119,7 @@ import { applyLaravelErrors } from '~/utils/formErrors'
 
 definePageMeta({
   layout: 'auth',
+  middleware: ['guest'],
 })
 
 useHead({

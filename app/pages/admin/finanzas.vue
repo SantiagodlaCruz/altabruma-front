@@ -14,7 +14,7 @@
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
-            v-if="activeTab !== 'tarifas'"
+            v-if="activeTab !== 'tarifas' && activeTab !== 'cortes'"
             type="button"
             :disabled="isExporting"
             class="theme-btn-secondary px-4 py-2 text-xs"
@@ -37,7 +37,7 @@
 
       <!-- Barra compacta de filtros globales -->
       <div
-        v-if="activeTab !== 'tarifas'"
+        v-if="activeTab !== 'tarifas' && activeTab !== 'cortes'"
         class="flex flex-wrap items-center gap-3"
       >
         <div class="w-full sm:w-56">
@@ -212,6 +212,9 @@
           </div>
         </div>
 
+        <!-- Gráfica / Tabla de Evolución Mensual -->
+        <AdminMonthlyChart :months="dashboard.monthly_evolution" />
+
         <!-- Gastos por Categoría + Equipo -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="theme-card p-6 space-y-4">
@@ -274,43 +277,6 @@
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-
-        <!-- Evolución Mensual -->
-        <div class="theme-card p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-            <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Evolución Mensual</h2>
-            <span class="text-[11px] text-outline">Diferenciada por canal</span>
-          </div>
-          <div v-if="dashboard.monthly_evolution.length === 0" class="text-xs text-silver-muted py-6 text-center">
-            Aún no hay ventas ni gastos en este periodo. Conforme registres movimientos, aquí verás el comparativo mes a mes.
-          </div>
-          <div v-else class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="text-left text-[10px] font-label-caps uppercase tracking-wider text-outline border-b border-outline-variant/20">
-                  <th class="pb-2.5 pr-4">Mes</th>
-                  <th class="pb-2.5 px-3 text-right">Tienda Online</th>
-                  <th class="pb-2.5 px-3 text-right">Venta Directa</th>
-                  <th class="pb-2.5 px-3 text-right">Total Ingresos</th>
-                  <th class="pb-2.5 px-3 text-right">Gastos</th>
-                  <th class="pb-2.5 pl-3 text-right">Utilidad Neta</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-outline-variant/15">
-                <tr v-for="m in dashboard.monthly_evolution" :key="m.month">
-                  <td class="py-3 pr-4 font-numeric font-semibold text-on-surface">{{ m.month }}</td>
-                  <td class="py-3 px-3 text-right font-numeric text-silver">{{ formatMxn(m.online_revenue_mxn) }}</td>
-                  <td class="py-3 px-3 text-right font-numeric text-silver">{{ formatMxn(m.direct_sales_revenue_mxn) }}</td>
-                  <td class="py-3 px-3 text-right font-numeric text-primary font-semibold">{{ formatMxn(m.total_revenue_mxn) }}</td>
-                  <td class="py-3 px-3 text-right font-numeric text-error">{{ formatMxn(m.expenses_mxn) }}</td>
-                  <td class="py-3 pl-3 text-right font-numeric font-semibold" :class="m.net_profit_mxn >= 0 ? 'text-emerald-400' : 'text-error'">
-                    {{ formatMxn(m.net_profit_mxn) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         </div>
 
@@ -408,12 +374,12 @@
 
       <!-- Filtros ventas -->
       <div class="theme-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div class="md:col-span-4">
+        <div class="md:col-span-5">
           <BaseField
             v-model="salesFilters.search"
             size="sm"
             placeholder="Buscar cliente, folio o nota..."
-            @keyup.enter="fetchDirectSales"
+            @keyup.enter="triggerImmediateDirectSalesSearch"
           />
         </div>
         <div class="md:col-span-2">
@@ -439,11 +405,6 @@
             :options="pricingFilterOptions"
             @change="fetchDirectSales"
           />
-        </div>
-        <div class="md:col-span-1 flex justify-end">
-          <button type="button" class="theme-btn-secondary w-full md:w-auto px-4 py-2 text-xs" @click="fetchDirectSales">
-            Filtrar
-          </button>
         </div>
       </div>
 
@@ -592,12 +553,12 @@
 
       <!-- Filtros gastos -->
       <div class="theme-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div class="md:col-span-5">
+        <div class="md:col-span-6">
           <BaseField
             v-model="expenseFilters.search"
             size="sm"
             placeholder="Buscar descripción o responsable..."
-            @keyup.enter="fetchExpenses"
+            @keyup.enter="triggerImmediateExpensesSearch"
           />
         </div>
         <div class="md:col-span-3">
@@ -615,11 +576,6 @@
             :options="categoryFilterOptions"
             @change="fetchExpenses"
           />
-        </div>
-        <div class="md:col-span-1 flex justify-end">
-          <button type="button" class="theme-btn-secondary w-full md:w-auto px-4 py-2 text-xs" @click="fetchExpenses">
-            Filtrar
-          </button>
         </div>
       </div>
 
@@ -725,6 +681,7 @@
 import AdminCashCutsTab from '~/components/admin/AdminCashCutsTab.vue'
 import AdminDirectSaleModal from '~/components/admin/AdminDirectSaleModal.vue'
 import AdminExpenseModal from '~/components/admin/AdminExpenseModal.vue'
+import AdminMonthlyChart from '~/components/admin/AdminMonthlyChart.vue'
 import AdminOnlineSalesTab from '~/components/admin/AdminOnlineSalesTab.vue'
 import AdminTariffsTab from '~/components/admin/AdminTariffsTab.vue'
 import BaseField from '~/components/ui/BaseField.vue'
@@ -747,6 +704,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const api = useApi()
+const { confirm: confirmAction } = useConfirm()
 const config = useRuntimeConfig()
 const authStore = useAuthStore()
 const tokenCookie = useCookie<string | null>('auth_token')
@@ -920,9 +878,15 @@ async function fetchTariffs() {
   tariffs.value = res.tariffs
 }
 
+let directSalesSeq = 0
+let expensesSeq = 0
+let directSalesDebounceTimer: ReturnType<typeof setTimeout> | null = null
+let expensesDebounceTimer: ReturnType<typeof setTimeout> | null = null
+
 async function fetchDirectSales() {
+  const reqId = ++directSalesSeq
   const q: Record<string, string> = { per_page: '50' }
-  if (salesFilters.search) q.search = salesFilters.search
+  if (salesFilters.search.trim()) q.search = salesFilters.search.trim()
   if (salesFilters.payment_status !== 'all') q.payment_status = salesFilters.payment_status
   if (salesFilters.delivery_status !== 'all') q.delivery_status = salesFilters.delivery_status
   if (salesFilters.pricing_tier !== 'all') q.pricing_tier = salesFilters.pricing_tier
@@ -931,13 +895,15 @@ async function fetchDirectSales() {
   if (dashboard.value?.period.to) q.to = dashboard.value.period.to
 
   const res = await api.get<AdminDirectSalesResponse>('/admin/finance/direct-sales', { query: q })
+  if (reqId !== directSalesSeq) return
   directSales.value = res.sales
   directSalesSummary.value = res.summary
 }
 
 async function fetchExpenses() {
+  const reqId = ++expensesSeq
   const q: Record<string, string> = { per_page: '60' }
-  if (expenseFilters.search) q.search = expenseFilters.search
+  if (expenseFilters.search.trim()) q.search = expenseFilters.search.trim()
   if (expenseFilters.entry_type !== 'all') q.entry_type = expenseFilters.entry_type
   if (expenseFilters.category !== 'all') q.category = expenseFilters.category
   if (selectedUserId.value) q.user_id = selectedUserId.value
@@ -945,9 +911,45 @@ async function fetchExpenses() {
   if (dashboard.value?.period.to) q.to = dashboard.value.period.to
 
   const res = await api.get<AdminExpensesResponse>('/admin/finance/expenses', { query: q })
+  if (reqId !== expensesSeq) return
   expenses.value = res.expenses
   expensesSummary.value = res.summary
 }
+
+function triggerImmediateDirectSalesSearch() {
+  if (directSalesDebounceTimer) clearTimeout(directSalesDebounceTimer)
+  void fetchDirectSales()
+}
+
+function triggerImmediateExpensesSearch() {
+  if (expensesDebounceTimer) clearTimeout(expensesDebounceTimer)
+  void fetchExpenses()
+}
+
+watch(
+  () => salesFilters.search,
+  () => {
+    if (directSalesDebounceTimer) clearTimeout(directSalesDebounceTimer)
+    directSalesDebounceTimer = setTimeout(() => {
+      void fetchDirectSales()
+    }, 280)
+  }
+)
+
+watch(
+  () => expenseFilters.search,
+  () => {
+    if (expensesDebounceTimer) clearTimeout(expensesDebounceTimer)
+    expensesDebounceTimer = setTimeout(() => {
+      void fetchExpenses()
+    }, 280)
+  }
+)
+
+onBeforeUnmount(() => {
+  if (directSalesDebounceTimer) clearTimeout(directSalesDebounceTimer)
+  if (expensesDebounceTimer) clearTimeout(expensesDebounceTimer)
+})
 
 async function refreshActiveTab() {
   isLoading.value = true
@@ -1054,7 +1056,15 @@ async function markSaleDelivered(sale: AdminDirectSale) {
 }
 
 async function deleteSale(sale: AdminDirectSale) {
-  if (!confirm(`¿Eliminar la venta ${sale.sale_number}? Si descontó inventario, se reintegrará el stock.`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar venta directa',
+    message: '¿Seguro que deseas eliminar esta venta del registro?',
+    highlight: sale.sale_number,
+    detail: 'Si esta venta descontó inventario, el stock se reintegrará automáticamente.',
+    confirmText: 'Eliminar venta',
+    variant: 'danger',
+  })
+  if (!confirmed) return
   try {
     await api.delete(`/admin/finance/direct-sales/${sale.id}`)
     notify(`Venta ${sale.sale_number} eliminada.`)
@@ -1075,7 +1085,14 @@ async function onExpenseCreated(message: string) {
 }
 
 async function deleteExpense(exp: AdminBusinessExpense) {
-  if (!confirm(`¿Eliminar "${exp.description}"?`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar movimiento',
+    message: `¿Seguro que deseas eliminar "${exp.description}"?`,
+    detail: 'El monto dejará de contarse en los totales del periodo y en el saldo de caja.',
+    confirmText: 'Eliminar movimiento',
+    variant: 'danger',
+  })
+  if (!confirmed) return
   try {
     await api.delete(`/admin/finance/expenses/${exp.id}`)
     notify('Movimiento eliminado.')

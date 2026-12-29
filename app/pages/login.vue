@@ -9,6 +9,7 @@ import LoginForm from '~/components/auth/LoginForm.vue'
 
 definePageMeta({
   layout: 'auth',
+  middleware: ['guest'],
 })
 
 useHead({

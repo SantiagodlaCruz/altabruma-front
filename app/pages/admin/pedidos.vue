@@ -77,11 +77,14 @@
     <!-- 2. Filtros y Búsqueda -->
     <section class="theme-card p-5 sm:p-6 space-y-4">
       <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-        <!-- Buscador -->
-        <form class="flex flex-1 gap-2" @submit.prevent="applyFilters">
-          <div class="relative flex-1">
-            <span class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2">
-              search
+        <!-- Buscador reactivo -->
+        <form class="flex-1" @submit.prevent="applyFilters">
+          <div class="relative">
+            <span
+              class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2"
+              :class="isLoadingList ? 'animate-spin text-primary' : ''"
+            >
+              {{ isLoadingList ? 'progress_activity' : 'search' }}
             </span>
             <input
               v-model="searchQuery"
@@ -99,10 +102,6 @@
               <span class="material-symbols-outlined text-base">close</span>
             </button>
           </div>
-
-          <button type="submit" class="theme-btn-primary px-5 py-2.5 text-xs shrink-0">
-            Buscar
-          </button>
         </form>
 
         <!-- Selector Método de Pago -->
@@ -152,7 +151,7 @@
 
     <!-- 3. Tabla de Pedidos -->
     <section class="theme-card overflow-hidden">
-      <div v-if="isLoadingList" class="p-12 text-center text-sm text-silver-muted">
+      <div v-if="isLoadingList && orders.length === 0" class="p-12 text-center text-sm text-silver-muted">
         Cargando pedidos...
       </div>
 
@@ -162,7 +161,11 @@
         <p class="text-xs text-silver-muted">Prueba limpiar la búsqueda o cambiar el estado seleccionado.</p>
       </div>
 
-      <div v-else class="overflow-x-auto">
+      <div
+        v-else
+        class="overflow-x-auto transition-opacity duration-150"
+        :class="isLoadingList ? 'opacity-60 pointer-events-none' : ''"
+      >
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[11px] uppercase tracking-wider text-outline">
@@ -811,7 +814,12 @@ const orderStatusOptions = [
   { value: 'refunded', label: 'Reembolsado' },
 ]
 
+let ordersFetchSeq = 0
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+let skipNextSearchWatch = false
+
 async function fetchOrders(page = 1) {
+  const reqId = ++ordersFetchSeq
   isLoadingList.value = true
   listError.value = null
   currentPage.value = page
@@ -826,15 +834,34 @@ async function fetchOrders(page = 1) {
     if (searchQuery.value.trim()) params.set('search', searchQuery.value.trim())
 
     const res = await api.get<AdminOrdersResponse>(`/admin/orders?${params.toString()}`)
+    if (reqId !== ordersFetchSeq) return
     orders.value = res.orders
     meta.value = res.meta
     summary.value = res.summary
   } catch (err: any) {
+    if (reqId !== ordersFetchSeq) return
     listError.value = err?.data?.message || 'No se pudieron cargar los pedidos.'
   } finally {
-    isLoadingList.value = false
+    if (reqId === ordersFetchSeq) {
+      isLoadingList.value = false
+    }
   }
 }
+
+watch(searchQuery, () => {
+  if (skipNextSearchWatch) {
+    skipNextSearchWatch = false
+    return
+  }
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    void fetchOrders(1)
+  }, 280)
+})
+
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+})
 
 function selectStatusTab(statusValue: string) {
   selectedStatus.value = statusValue
@@ -842,10 +869,13 @@ function selectStatusTab(statusValue: string) {
 }
 
 function applyFilters() {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
   void fetchOrders(1)
 }
 
 function clearSearch() {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  skipNextSearchWatch = true
   searchQuery.value = ''
   void fetchOrders(1)
 }

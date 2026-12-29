@@ -427,6 +427,7 @@ useHead({
 })
 
 const api = useApi()
+const { confirm: confirmAction } = useConfirm()
 const isLoading = ref(false)
 const showBulk = ref(false)
 const overview = ref<AdminSimpleInventoryOverview | null>(null)
@@ -500,7 +501,15 @@ async function onLotCreated(payload: { message: string; lot_id: number }) {
 }
 
 async function deleteLot(lot: AdminProductionCoffeeLot) {
-  if (!confirm(`¿Eliminar el lote ${lot.lot_code} (${lot.category_label})?`)) return
+  const confirmed = await confirmAction({
+    title: 'Eliminar lote de café',
+    message: `¿Seguro que deseas eliminar este lote de ${lot.category_label}?`,
+    highlight: `Lote ${lot.lot_code}`,
+    detail: 'Solo se pueden eliminar lotes sin bolsas empacadas asociadas.',
+    confirmText: 'Eliminar lote',
+    variant: 'danger',
+  })
+  if (!confirmed) return
   try {
     await api.delete(`/admin/inventory-panel/lots/${lot.id}`)
     notify(`Lote ${lot.lot_code} eliminado.`)

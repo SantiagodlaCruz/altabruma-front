@@ -120,10 +120,13 @@
       <!-- Filtros y Búsqueda -->
       <section class="theme-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-          <form class="flex flex-1 gap-2" @submit.prevent="applyCustomerFilters">
-            <div class="relative flex-1">
-              <span class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2">
-                search
+          <form class="flex-1" @submit.prevent="applyCustomerFilters">
+            <div class="relative">
+              <span
+                class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2"
+                :class="isLoadingCustomers ? 'animate-spin text-primary' : ''"
+              >
+                {{ isLoadingCustomers ? 'progress_activity' : 'search' }}
               </span>
               <input
                 v-model="customerSearch"
@@ -141,9 +144,6 @@
                 <span class="material-symbols-outlined text-base">close</span>
               </button>
             </div>
-            <button type="submit" class="theme-btn-primary px-5 py-2.5 text-xs shrink-0">
-              Buscar
-            </button>
           </form>
 
           <div class="flex items-center gap-2 shrink-0">
@@ -193,7 +193,7 @@
 
       <!-- Tabla Clientes Registrados -->
       <section class="theme-card overflow-hidden">
-        <div v-if="isLoadingCustomers" class="p-12 text-center text-sm text-silver-muted">
+        <div v-if="isLoadingCustomers && customers.length === 0" class="p-12 text-center text-sm text-silver-muted">
           Cargando clientes...
         </div>
 
@@ -202,7 +202,11 @@
           <p class="text-sm text-on-surface">No hay clientes que coincidan con los filtros actuales.</p>
         </div>
 
-        <div v-else class="overflow-x-auto">
+        <div
+          v-else
+          class="overflow-x-auto transition-opacity duration-150"
+          :class="isLoadingCustomers ? 'opacity-60 pointer-events-none' : ''"
+        >
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[11px] uppercase tracking-wider text-outline">
@@ -324,10 +328,13 @@
     <!-- MODO 2: COMPRADORES INVITADOS -->
     <template v-else>
       <section class="theme-card p-5 sm:p-6">
-        <form class="flex flex-1 gap-2" @submit.prevent="fetchGuests(1)">
-          <div class="relative flex-1">
-            <span class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2">
-              search
+        <form @submit.prevent="applyGuestFilters">
+          <div class="relative">
+            <span
+              class="material-symbols-outlined text-base text-outline absolute left-3.5 top-1/2 -translate-y-1/2"
+              :class="isLoadingGuests ? 'animate-spin text-primary' : ''"
+            >
+              {{ isLoadingGuests ? 'progress_activity' : 'search' }}
             </span>
             <input
               v-model="guestSearch"
@@ -340,19 +347,16 @@
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface"
               aria-label="Limpiar búsqueda"
-              @click="guestSearch = ''; fetchGuests(1)"
+              @click="clearGuestSearch"
             >
               <span class="material-symbols-outlined text-base">close</span>
             </button>
           </div>
-          <button type="submit" class="theme-btn-primary px-5 py-2.5 text-xs shrink-0">
-            Buscar
-          </button>
         </form>
       </section>
 
       <section class="theme-card overflow-hidden">
-        <div v-if="isLoadingGuests" class="p-12 text-center text-sm text-silver-muted">
+        <div v-if="isLoadingGuests && guests.length === 0" class="p-12 text-center text-sm text-silver-muted">
           Cargando compradores invitados...
         </div>
 
@@ -361,7 +365,11 @@
           <p class="text-sm text-on-surface">No hay compras de invitados registradas todavía.</p>
         </div>
 
-        <div v-else class="overflow-x-auto">
+        <div
+          v-else
+          class="overflow-x-auto transition-opacity duration-150"
+          :class="isLoadingGuests ? 'opacity-60 pointer-events-none' : ''"
+        >
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[11px] uppercase tracking-wider text-outline">
@@ -788,7 +796,15 @@ const segmentTabs = [
   { value: 'inactive', label: 'Desactivados' },
 ]
 
+let customerFetchSeq = 0
+let guestFetchSeq = 0
+let customerDebounceTimer: ReturnType<typeof setTimeout> | null = null
+let guestDebounceTimer: ReturnType<typeof setTimeout> | null = null
+let skipNextCustomerWatch = false
+let skipNextGuestWatch = false
+
 async function fetchCustomers(page = 1) {
+  const reqId = ++customerFetchSeq
   isLoadingCustomers.value = true
   listError.value = null
   currentCustomersPage.value = page
@@ -808,17 +824,22 @@ async function fetchCustomers(page = 1) {
     }
 
     const res = await api.get<AdminCustomersResponse>(`/admin/customers?${params.toString()}`)
+    if (reqId !== customerFetchSeq) return
     customers.value = res.customers
     customersMeta.value = res.meta
     summary.value = res.summary
   } catch (err: any) {
+    if (reqId !== customerFetchSeq) return
     listError.value = err?.data?.message || 'No se pudieron cargar los clientes.'
   } finally {
-    isLoadingCustomers.value = false
+    if (reqId === customerFetchSeq) {
+      isLoadingCustomers.value = false
+    }
   }
 }
 
 async function fetchGuests(page = 1) {
+  const reqId = ++guestFetchSeq
   isLoadingGuests.value = true
   listError.value = null
 
@@ -829,14 +850,45 @@ async function fetchGuests(page = 1) {
     if (guestSearch.value.trim()) params.set('search', guestSearch.value.trim())
 
     const res = await api.get<AdminGuestBuyersResponse>(`/admin/customers/guests?${params.toString()}`)
+    if (reqId !== guestFetchSeq) return
     guests.value = res.guests
     guestsMeta.value = res.meta
   } catch (err: any) {
+    if (reqId !== guestFetchSeq) return
     listError.value = err?.data?.message || 'No se pudieron cargar los compradores invitados.'
   } finally {
-    isLoadingGuests.value = false
+    if (reqId === guestFetchSeq) {
+      isLoadingGuests.value = false
+    }
   }
 }
+
+watch(customerSearch, () => {
+  if (skipNextCustomerWatch) {
+    skipNextCustomerWatch = false
+    return
+  }
+  if (customerDebounceTimer) clearTimeout(customerDebounceTimer)
+  customerDebounceTimer = setTimeout(() => {
+    void fetchCustomers(1)
+  }, 280)
+})
+
+watch(guestSearch, () => {
+  if (skipNextGuestWatch) {
+    skipNextGuestWatch = false
+    return
+  }
+  if (guestDebounceTimer) clearTimeout(guestDebounceTimer)
+  guestDebounceTimer = setTimeout(() => {
+    void fetchGuests(1)
+  }, 280)
+})
+
+onBeforeUnmount(() => {
+  if (customerDebounceTimer) clearTimeout(customerDebounceTimer)
+  if (guestDebounceTimer) clearTimeout(guestDebounceTimer)
+})
 
 function switchMode(mode: 'registered' | 'guests') {
   activeMode.value = mode
@@ -859,12 +911,27 @@ function selectSegment(segment: string) {
 }
 
 function applyCustomerFilters() {
+  if (customerDebounceTimer) clearTimeout(customerDebounceTimer)
   void fetchCustomers(1)
 }
 
 function clearCustomerSearch() {
+  if (customerDebounceTimer) clearTimeout(customerDebounceTimer)
+  skipNextCustomerWatch = true
   customerSearch.value = ''
   void fetchCustomers(1)
+}
+
+function applyGuestFilters() {
+  if (guestDebounceTimer) clearTimeout(guestDebounceTimer)
+  void fetchGuests(1)
+}
+
+function clearGuestSearch() {
+  if (guestDebounceTimer) clearTimeout(guestDebounceTimer)
+  skipNextGuestWatch = true
+  guestSearch.value = ''
+  void fetchGuests(1)
 }
 
 async function openCustomerDetail(userId: number) {

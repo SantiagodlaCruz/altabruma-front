@@ -53,12 +53,12 @@
 
     <!-- Filtros -->
     <div class="theme-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-      <div class="md:col-span-5">
+      <div class="md:col-span-6">
         <BaseField
           v-model="filters.search"
           size="sm"
           placeholder="Buscar por folio, cliente o correo..."
-          @keyup.enter="fetchOnlineSales(1)"
+          @keyup.enter="triggerImmediateSearch"
         />
       </div>
       <div class="md:col-span-3">
@@ -76,15 +76,6 @@
           :options="paymentMethodOptions"
           @change="fetchOnlineSales(1)"
         />
-      </div>
-      <div class="md:col-span-1 flex justify-end">
-        <button
-          type="button"
-          class="theme-btn-secondary w-full md:w-auto px-4 py-2 text-xs"
-          @click="fetchOnlineSales(1)"
-        >
-          Filtrar
-        </button>
       </div>
     </div>
 
@@ -113,7 +104,7 @@
         </NuxtLink>
       </div>
 
-      <div v-if="isLoading" class="p-10 text-center text-xs text-silver-muted">
+      <div v-if="isLoading && sales.length === 0" class="p-10 text-center text-xs text-silver-muted">
         Cargando ventas en línea...
       </div>
 
@@ -123,7 +114,11 @@
         <p class="text-xs text-silver-muted">Prueba cambiando el periodo o el filtro de estado de pago.</p>
       </div>
 
-      <div v-else class="overflow-x-auto">
+      <div
+        v-else
+        class="overflow-x-auto transition-opacity duration-150"
+        :class="isLoading ? 'opacity-60 pointer-events-none' : ''"
+      >
         <table class="w-full text-xs">
           <thead>
             <tr class="text-left text-[10px] font-label-caps uppercase tracking-wider text-outline bg-surface-container-lowest/70 border-b border-outline-variant/20">
@@ -300,7 +295,11 @@ const paymentMethodOptions = [
   { value: 'spei_transfer', label: 'Transferencia SPEI' },
 ]
 
+let fetchSeq = 0
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+
 async function fetchOnlineSales(page = 1) {
+  const reqId = ++fetchSeq
   isLoading.value = true
   errorMsg.value = null
 
@@ -318,15 +317,38 @@ async function fetchOnlineSales(page = 1) {
     if (filters.payment_method !== 'all') query.payment_method = filters.payment_method
 
     const res = await api.get<AdminOnlineSalesResponse>('/admin/finance/online-sales', { query })
+    if (reqId !== fetchSeq) return
     sales.value = res.sales
     summary.value = res.summary
     meta.value = res.meta
   } catch (err: any) {
+    if (reqId !== fetchSeq) return
     errorMsg.value = err?.data?.message || 'No pudimos cargar las ventas en línea.'
   } finally {
-    isLoading.value = false
+    if (reqId === fetchSeq) {
+      isLoading.value = false
+    }
   }
 }
+
+function triggerImmediateSearch() {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  void fetchOnlineSales(1)
+}
+
+watch(
+  () => filters.search,
+  () => {
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+    searchDebounceTimer = setTimeout(() => {
+      void fetchOnlineSales(1)
+    }, 280)
+  }
+)
+
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+})
 
 function formatMxn(val: number): string {
   return new Intl.NumberFormat('es-MX', {

@@ -1,3 +1,5 @@
+const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || 'https://altabrumacafe.com').replace(/\/+$/, '')
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -19,13 +21,30 @@ export default defineNuxtConfig({
         class: 'dark',
         'data-theme': 'altabruma-dark',
       },
-      title: 'ALTABRUMA — Café de Estricta Altura | Iniciar Sesión',
+      title: 'ALTABRUMA — Café de Especialidad de Estricta Altura',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Accede a tu cuenta de Altabruma Café de Especialidad.' },
+        { name: 'theme-color', content: '#181617' },
+        { name: 'description', content: 'Café de especialidad de estricta altura cosechado en Chiapas, México. Envíos a todo México.' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'ALTABRUMA' },
+        { property: 'og:locale', content: 'es_MX' },
+        { property: 'og:url', content: siteUrl },
+        { property: 'og:title', content: 'ALTABRUMA — Café de Especialidad de Estricta Altura' },
+        { property: 'og:description', content: 'Café de especialidad de estricta altura cosechado en Chiapas, México. Envíos a todo México.' },
+        { property: 'og:image', content: `${siteUrl}/images/og-altabruma.png` },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'ALTABRUMA — Café de Especialidad' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: 'ALTABRUMA — Café de Especialidad de Estricta Altura' },
+        { name: 'twitter:description', content: 'Café de especialidad de estricta altura cosechado en Chiapas, México. Envíos a todo México.' },
+        { name: 'twitter:image', content: `${siteUrl}/images/og-altabruma.png` },
       ],
       link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
