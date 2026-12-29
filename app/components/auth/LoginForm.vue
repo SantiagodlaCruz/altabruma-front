@@ -360,7 +360,7 @@
     <div class="mt-8 flex items-center justify-center gap-3 text-center opacity-80">
       <span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
       <p class="font-label-caps text-[10px] tracking-[0.2em] text-outline uppercase font-medium">
-        Edición Única SHB &bull; 1,980 msnm &bull; Tueste Fresco Bajo Demanda
+        Café de Estricta Altura &bull; Chiapas, México
       </p>
       <span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
     </div>

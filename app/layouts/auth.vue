@@ -28,14 +28,14 @@
     <footer class="w-full border-t border-outline-variant/15 bg-surface-container-lowest py-6 px-6 md:px-12 relative z-10">
       <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
         <p class="font-body-sm text-[12px] text-outline">
-          &copy; {{ new Date().getFullYear() }} ALTABRUMA &bull; Café de Estricta Altura. Cosecha Sostenible &amp; Micro-lotes de Especialidad.
+          &copy; {{ Math.max(2027, new Date().getFullYear()) }} ALTABRUMA &bull; Café de Estricta Altura &bull; Chiapas, México.
         </p>
-        <div class="flex items-center gap-6 font-label-caps text-[10px] tracking-wider uppercase text-outline">
-          <a class="hover:text-primary transition-colors duration-150" href="#">Sello Estricta Altura</a>
+        <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-6 font-label-caps text-[10px] tracking-wider uppercase text-outline">
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/privacidad">Privacidad</NuxtLink>
           <span class="text-outline-variant">&bull;</span>
-          <a class="hover:text-primary transition-colors duration-150" href="#">Privacidad &amp; Términos</a>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/terminos">Términos</NuxtLink>
           <span class="text-outline-variant">&bull;</span>
-          <a class="hover:text-primary transition-colors duration-150" href="#">Contacto</a>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/contacto">Contacto</NuxtLink>
         </div>
       </div>
     </footer>

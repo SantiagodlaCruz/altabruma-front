@@ -9,7 +9,7 @@
     <div
       class="bg-surface-container-lowest/95 border-b border-outline-variant/15 text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-silver-muted py-2 px-4 text-center z-50 relative"
     >
-      <span class="text-primary font-medium">Tostado Bajo Demanda</span>
+      <span class="text-primary font-medium">Café de Estricta Altura &bull; Chiapas</span>
       <span class="mx-2 text-outline-variant">&bull;</span>
       <span>Envío gratis a todo México desde $999 MXN</span>
     </div>
@@ -235,15 +235,17 @@
         <div class="space-y-1">
           <p class="font-headline-md text-base text-silver uppercase tracking-wider">ALTABRUMA</p>
           <p class="font-body-sm text-[12px] text-outline">
-            &copy; {{ new Date().getFullYear() }} ALTABRUMA &bull; Café de Estricta Altura. Cosecha Sostenible &amp; Micro-lotes de Especialidad.
+            &copy; {{ Math.max(2027, new Date().getFullYear()) }} ALTABRUMA &bull; Café de Estricta Altura &bull; Chiapas, México.
           </p>
         </div>
-        <div class="flex items-center gap-6 font-label-caps text-[10px] tracking-wider uppercase text-outline">
+        <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-6 font-label-caps text-[10px] tracking-wider uppercase text-outline">
           <NuxtLink class="hover:text-primary transition-colors duration-150" to="/tienda">Tienda</NuxtLink>
           <span class="text-outline-variant">&bull;</span>
-          <a class="hover:text-primary transition-colors duration-150" href="#">Privacidad &amp; Términos</a>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/privacidad">Privacidad</NuxtLink>
           <span class="text-outline-variant">&bull;</span>
-          <a class="hover:text-primary transition-colors duration-150" href="#">Contacto</a>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/terminos">Términos</NuxtLink>
+          <span class="text-outline-variant">&bull;</span>
+          <NuxtLink class="hover:text-primary transition-colors duration-150" to="/contacto">Contacto</NuxtLink>
         </div>
       </div>
     </footer>

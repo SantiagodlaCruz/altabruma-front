@@ -90,7 +90,7 @@
           {{
             selectedStatus
               ? 'Prueba seleccionando otro estado o revisa todos tus pedidos.'
-              : 'Explora nuestras cosechas tostadas bajo demanda y realiza tu primera orden.'
+              : 'Explora nuestro café de estricta altura y realiza tu primera orden.'
           }}
         </p>
       </div>
