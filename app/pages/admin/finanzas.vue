@@ -1,28 +1,23 @@
 <template>
-  <div class="max-w-7xl mx-auto px-6 md:px-12 py-10 md:py-14 space-y-8">
-    <AdminNavBar />
-
-    <!-- Cabecera principal -->
-    <section class="space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-outline-variant/20 pb-5">
-        <div class="space-y-2">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 border border-primary/35 text-primary font-label-caps text-[10px] uppercase tracking-[0.18em] font-semibold">
-            <span class="material-symbols-outlined text-sm">account_balance_wallet</span>
-            <span>Operación Interna &middot; Finanzas</span>
-          </div>
-          <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
-            Finanzas y Operación
+  <div class="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-6 lg:py-8 space-y-6">
+    <!-- Cabecera dinámica por sección -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-4">
+        <div>
+          <h1 class="font-jakarta text-2xl sm:text-3xl font-semibold tracking-tight text-on-surface">
+            {{ currentTabMeta.title }}
           </h1>
-          <p class="text-sm text-silver-muted">
-            Balance consolidado entre tienda en línea y ventas directas, control de gastos, cortes de caja y costos unitarios.
+          <p class="text-xs sm:text-sm text-silver-muted mt-1">
+            {{ currentTabMeta.subtitle }}
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
+            v-if="activeTab !== 'tarifas'"
             type="button"
             :disabled="isExporting"
-            class="theme-btn-secondary px-4 py-2.5 text-xs"
+            class="theme-btn-secondary px-4 py-2 text-xs"
             @click="exportCsv"
           >
             <span class="material-symbols-outlined text-base">download</span>
@@ -31,7 +26,7 @@
           <button
             type="button"
             :disabled="isLoading"
-            class="theme-btn-secondary px-4 py-2.5 text-xs"
+            class="theme-btn-secondary px-4 py-2 text-xs"
             @click="refreshActiveTab"
           >
             <span class="material-symbols-outlined text-base" :class="isLoading ? 'animate-spin' : ''">refresh</span>
@@ -40,34 +35,28 @@
         </div>
       </div>
 
-      <!-- Filtros globales de periodo y socio -->
-      <div class="theme-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            v-for="p in periodOptions"
-            :key="p.key"
-            type="button"
-            class="px-3.5 py-1.5 rounded-lg font-label-caps text-[11px] uppercase tracking-wider transition-colors"
-            :class="
-              periodKey === p.key
-                ? 'bg-primary text-on-primary font-semibold'
-                : 'bg-surface-container-lowest border border-outline-variant/25 text-silver-muted hover:text-on-surface'
-            "
-            @click="selectPeriod(p.key)"
-          >
-            {{ p.label }}
-          </button>
-
-          <div v-if="periodKey === 'custom'" class="flex flex-wrap items-center gap-2 ml-1">
-            <input v-model="customFrom" type="date" class="theme-input py-1.5 px-2.5 text-xs font-numeric w-36" />
-            <span class="text-xs text-outline">a</span>
-            <input v-model="customTo" type="date" class="theme-input py-1.5 px-2.5 text-xs font-numeric w-36" />
-            <button type="button" class="theme-btn-primary px-3 py-1.5 text-xs" @click="applyFilters">Aplicar</button>
-          </div>
+      <!-- Barra compacta de filtros globales -->
+      <div
+        v-if="activeTab !== 'tarifas'"
+        class="flex flex-wrap items-center gap-3"
+      >
+        <div class="w-full sm:w-56">
+          <BaseSelect
+            v-model="periodKey"
+            size="sm"
+            :options="periodSelectOptions"
+            @change="onPeriodChange"
+          />
         </div>
 
-        <div class="flex items-center gap-2.5 shrink-0 min-w-[240px]">
-          <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline shrink-0">Integrante:</span>
+        <div v-if="periodKey === 'custom'" class="flex flex-wrap items-center gap-2">
+          <input v-model="customFrom" type="date" class="theme-input py-2 px-2.5 text-xs font-numeric w-36" />
+          <span class="text-xs text-outline">a</span>
+          <input v-model="customTo" type="date" class="theme-input py-2 px-2.5 text-xs font-numeric w-36" />
+          <button type="button" class="theme-btn-primary px-3.5 py-2 text-xs" @click="applyFilters">Aplicar</button>
+        </div>
+
+        <div v-if="activeTab !== 'online'" class="w-full sm:w-56">
           <BaseSelect
             v-model="selectedUserId"
             size="sm"
@@ -90,25 +79,6 @@
         <span>{{ feedbackMsg }}</span>
         <button type="button" class="text-current opacity-80 hover:opacity-100" @click="feedbackMsg = null">
           <span class="material-symbols-outlined text-base">close</span>
-        </button>
-      </div>
-
-      <!-- Sub-pestañas del módulo -->
-      <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-surface-container-low border border-outline-variant/25">
-        <button
-          v-for="tab in subTabs"
-          :key="tab.key"
-          type="button"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-label-caps text-[11px] uppercase tracking-[0.12em] transition-all"
-          :class="
-            activeTab === tab.key
-              ? 'bg-surface-container-highest text-primary font-semibold border border-primary/35'
-              : 'text-silver-muted hover:text-on-surface hover:bg-surface-container-high/50 border border-transparent'
-          "
-          @click="switchTab(tab.key)"
-        >
-          <span class="material-symbols-outlined text-[16px]">{{ tab.icon }}</span>
-          <span>{{ tab.label }}</span>
         </button>
       </div>
     </section>
@@ -246,7 +216,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="theme-card p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <h2 class="font-headline-md text-lg text-on-surface">Gastos por Categoría</h2>
+              <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Gastos por Categoría</h2>
               <span class="font-numeric text-xs text-silver-muted">{{ formatMxn(dashboard.kpis.total_expenses_mxn) }}</span>
             </div>
             <div class="space-y-3">
@@ -273,7 +243,7 @@
 
           <div class="theme-card p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <h2 class="font-headline-md text-lg text-on-surface">Operación por Integrante</h2>
+              <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Operación por Integrante</h2>
               <span class="text-[11px] text-outline">Ventas directas + gastos</span>
             </div>
             <div v-if="dashboard.team_breakdown.length === 0" class="text-xs text-silver-muted py-6 text-center">
@@ -310,7 +280,7 @@
         <!-- Evolución Mensual -->
         <div class="theme-card p-6 space-y-4">
           <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-            <h2 class="font-headline-md text-lg text-on-surface">Evolución Mensual</h2>
+            <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Evolución Mensual</h2>
             <span class="text-[11px] text-outline">Diferenciada por canal</span>
           </div>
           <div v-if="dashboard.monthly_evolution.length === 0" class="text-xs text-silver-muted py-6 text-center">
@@ -347,7 +317,7 @@
         <!-- Rendimiento por Presentación -->
         <div class="theme-card p-6 space-y-4">
           <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-            <h2 class="font-headline-md text-lg text-on-surface">Rendimiento por Presentación</h2>
+            <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Rendimiento por Presentación</h2>
             <span class="text-[11px] text-outline">Incluye ventas online, directas y muestras internas</span>
           </div>
           <div class="overflow-x-auto">
@@ -489,6 +459,7 @@
                 <th class="py-3 px-4">Folio / Fecha</th>
                 <th class="py-3 px-3">Cliente &amp; Productos</th>
                 <th class="py-3 px-3">Tarifa</th>
+                <th class="py-3 px-3">Método</th>
                 <th class="py-3 px-3">Estado Pago</th>
                 <th class="py-3 px-3">Estado Entrega</th>
                 <th class="py-3 px-3 text-right">Total / Utilidad</th>
@@ -525,6 +496,9 @@
                     {{ sale.wholesale_tier_label }} ({{ sale.total_weight_kg }} kg)
                   </p>
                 </td>
+                <td class="py-3.5 px-3 align-top whitespace-nowrap">
+                  <span class="text-on-surface text-xs font-medium">{{ sale.payment_method_label || '—' }}</span>
+                </td>
                 <td class="py-3.5 px-3 align-top space-y-1.5">
                   <span
                     class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider"
@@ -538,7 +512,6 @@
                   >
                     {{ sale.payment_status_label }}
                   </span>
-                  <p class="text-[10.5px] text-outline">{{ sale.payment_method_label }}</p>
                   <button
                     v-if="sale.payment_status === 'pending'"
                     type="button"
@@ -724,94 +697,12 @@
     <!-- =================================================== -->
     <!-- TAB 5: COSTOS Y TARIFAS                             -->
     <!-- =================================================== -->
-    <section v-if="activeTab === 'tarifas'" class="space-y-4">
-      <!-- Ajuste rápido de costo por kg de café por línea -->
-      <form class="theme-card p-5 flex flex-col md:flex-row md:items-end gap-3 border-primary/30" @submit.prevent="applyBulkCoffeeCost">
-        <div class="flex-1 min-w-[200px]">
-          <BaseSelect
-            v-model="bulkCoffeeForm.category_label"
-            label="Línea de Café"
-            size="sm"
-            :options="bulkCoffeeCategoryOptions"
-          />
-        </div>
-        <div class="w-full md:w-56">
-          <BaseField
-            v-model="bulkCoffeeForm.coffee_cost_per_kg_mxn"
-            label="Nuevo costo por kg (MXN)"
-            type="number"
-            step="0.01"
-            min="0"
-            size="sm"
-            required
-          />
-        </div>
-        <button type="submit" :disabled="isApplyingBulkCoffee" class="theme-btn-primary px-5 py-2.5 text-xs shrink-0">
-          {{ isApplyingBulkCoffee ? 'Aplicando...' : 'Aplicar a 250g / 500g / 1kg' }}
-        </button>
-      </form>
-
-      <div class="theme-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-outline-variant/20">
-          <h2 class="font-headline-md text-lg text-on-surface">Matriz de Costos Unitarios y Tarifas</h2>
-          <p class="text-xs text-silver-muted">
-            Edita costos o precios para recalcular automáticamente el costo final y los márgenes de ganancia.
-          </p>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-[11px]">
-            <thead>
-              <tr class="text-left text-[9.5px] font-label-caps uppercase tracking-wider text-outline bg-surface-container-lowest/70 border-b border-outline-variant/20">
-                <th class="py-3 px-3 min-w-[180px]">Presentación</th>
-                <th class="py-3 px-2 text-right">Café</th>
-                <th class="py-3 px-2 text-right">Bolsa</th>
-                <th class="py-3 px-2 text-right">Etiq.</th>
-                <th class="py-3 px-2 text-right">Comis.</th>
-                <th class="py-3 px-2 text-right">Costo Final</th>
-                <th class="py-3 px-2 text-right">Público</th>
-                <th class="py-3 px-2 text-right">&gt;5 kg</th>
-                <th class="py-3 px-2 text-right">&gt;10 kg</th>
-                <th class="py-3 px-2 text-right">&gt;20 kg</th>
-                <th class="py-3 px-2 text-right">Revend.</th>
-                <th class="py-3 px-3 text-right">Guardar</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-variant/15">
-              <tr v-for="t in editableTariffs" :key="t.id">
-                <td class="py-2.5 px-3">
-                  <p class="font-medium text-on-surface text-xs">{{ t.display_name }}</p>
-                  <p v-if="!t.is_sample" class="text-[10px] text-silver-muted font-numeric">
-                    Margen púb: {{ t.public_margin_percent }}% &middot; Rev: {{ t.reseller_margin_percent }}%
-                  </p>
-                </td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.coffee_cost_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[92px] ml-auto"><BaseNumberInput v-model="t.bag_cost_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[92px] ml-auto"><BaseNumberInput v-model="t.label_cost_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[92px] ml-auto"><BaseNumberInput v-model="t.commission_cost_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-2 text-right font-numeric font-semibold text-primary">
-                  {{ formatMxn(computeTariffCost(t)) }}
-                </td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.public_price_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.wholesale_5kg_price_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.wholesale_10kg_price_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.wholesale_20kg_price_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-1"><div class="w-[100px] ml-auto"><BaseNumberInput v-model="t.reseller_price_mxn" size="xs" :min="0" step="0.01" /></div></td>
-                <td class="py-2 px-3 text-right">
-                  <button
-                    type="button"
-                    :disabled="savingTariffId === t.id"
-                    class="theme-btn-primary px-3 py-1.5 text-[10px]"
-                    @click="saveTariff(t)"
-                  >
-                    {{ savingTariffId === t.id ? '...' : 'Guardar' }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+    <AdminTariffsTab
+      v-if="activeTab === 'tarifas'"
+      :tariffs="tariffs"
+      @updated="fetchTariffs"
+      @notify="notify"
+    />
 
     <!-- Modales extraídos como componentes reutilizables -->
     <AdminDirectSaleModal
@@ -834,10 +725,9 @@
 import AdminCashCutsTab from '~/components/admin/AdminCashCutsTab.vue'
 import AdminDirectSaleModal from '~/components/admin/AdminDirectSaleModal.vue'
 import AdminExpenseModal from '~/components/admin/AdminExpenseModal.vue'
-import AdminNavBar from '~/components/admin/AdminNavBar.vue'
 import AdminOnlineSalesTab from '~/components/admin/AdminOnlineSalesTab.vue'
+import AdminTariffsTab from '~/components/admin/AdminTariffsTab.vue'
 import BaseField from '~/components/ui/BaseField.vue'
-import BaseNumberInput from '~/components/ui/BaseNumberInput.vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
 import { useAuthStore } from '~/stores/auth'
 import type {
@@ -850,13 +740,12 @@ import type {
 } from '~/types/shop'
 
 definePageMeta({
+  layout: 'admin',
   middleware: ['admin'],
 })
 
-useHead({
-  title: 'Panel Admin · Finanzas y Operación · ALTABRUMA',
-})
-
+const route = useRoute()
+const router = useRouter()
 const api = useApi()
 const config = useRuntimeConfig()
 const authStore = useAuthStore()
@@ -864,27 +753,60 @@ const tokenCookie = useCookie<string | null>('auth_token')
 
 type TabKey = 'resumen' | 'online' | 'ventas' | 'gastos' | 'cortes' | 'tarifas'
 
-const activeTab = ref<TabKey>('resumen')
+const tabMeta: Record<TabKey, { title: string; subtitle: string }> = {
+  resumen: {
+    title: 'Resumen Financiero',
+    subtitle: 'Balance consolidado entre tienda en línea, ventas directas, gastos y caja.',
+  },
+  online: {
+    title: 'Ventas en Línea',
+    subtitle: 'Pedidos generados desde la tienda web y pagos confirmados.',
+  },
+  ventas: {
+    title: 'Ventas Directas',
+    subtitle: 'Registro y control de ventas directas, mayoreo, revendedores y muestras.',
+  },
+  gastos: {
+    title: 'Gastos y Movimientos',
+    subtitle: 'Egresos operativos, compras de insumos, aportes y retiros.',
+  },
+  cortes: {
+    title: 'Cierres de Caja',
+    subtitle: 'Saldo inicial, conciliación entre banco y efectivo, y cortes históricos.',
+  },
+  tarifas: {
+    title: 'Costos y Tarifas',
+    subtitle: 'Costos unitarios por presentación, márgenes y precios escalonados.',
+  },
+}
+
+const validTabs: TabKey[] = ['resumen', 'online', 'ventas', 'gastos', 'cortes', 'tarifas']
+
+function parseTab(raw: unknown): TabKey {
+  if (typeof raw === 'string' && validTabs.includes(raw as TabKey)) {
+    return raw as TabKey
+  }
+  return 'resumen'
+}
+
+const activeTab = ref<TabKey>(parseTab(route.query.tab))
+const currentTabMeta = computed(() => tabMeta[activeTab.value])
+
+useHead(() => ({
+  title: `Panel Admin · ${currentTabMeta.value.title} · ALTABRUMA`,
+}))
+
 const isLoading = ref(false)
 const isExporting = ref(false)
 const feedbackMsg = ref<string | null>(null)
 const feedbackType = ref<'success' | 'error'>('success')
 
-const subTabs: Array<{ key: TabKey; label: string; icon: string }> = [
-  { key: 'resumen', label: 'Resumen Ejecutivo', icon: 'dashboard' },
-  { key: 'online', label: 'Ventas en Línea', icon: 'storefront' },
-  { key: 'ventas', label: 'Ventas Directas', icon: 'point_of_sale' },
-  { key: 'gastos', label: 'Gastos y Movimientos', icon: 'payments' },
-  { key: 'cortes', label: 'Cierres y Conciliación', icon: 'receipt' },
-  { key: 'tarifas', label: 'Costos y Tarifas', icon: 'price_change' },
-]
-
-const periodOptions = [
-  { key: 'all', label: 'Todo' },
-  { key: 'this_week', label: 'Esta Semana' },
-  { key: 'this_month', label: 'Este Mes' },
-  { key: 'last_month', label: 'Mes Pasado' },
-  { key: 'custom', label: 'Personalizado' },
+const periodSelectOptions = [
+  { value: 'all', label: 'Periodo: Todo' },
+  { value: 'this_week', label: 'Periodo: Esta semana' },
+  { value: 'this_month', label: 'Periodo: Este mes' },
+  { value: 'last_month', label: 'Periodo: Mes pasado' },
+  { value: 'custom', label: 'Periodo: Personalizado' },
 ]
 
 const expenseCategories = [
@@ -943,18 +865,6 @@ const teamFilterOptions = computed(() => [
   ...teamUsers.value.map((u) => ({ value: String(u.id), label: u.name })),
 ])
 const tariffs = ref<AdminProductTariff[]>([])
-const editableTariffs = ref<AdminProductTariff[]>([])
-const savingTariffId = ref<number | null>(null)
-const isApplyingBulkCoffee = ref(false)
-const bulkCoffeeCategoryOptions = [
-  { value: 'Premium', label: 'Café Molido Premium (250g, 500g, 1kg)' },
-  { value: 'Premium en Grano', label: 'Café Premium en Grano (250g, 500g, 1kg)' },
-  { value: 'Tradicional', label: 'Café Tradicional (250g, 500g, 1kg)' },
-]
-const bulkCoffeeForm = reactive({
-  category_label: 'Premium',
-  coffee_cost_per_kg_mxn: 174.90,
-})
 
 const directSales = ref<AdminDirectSale[]>([])
 const directSalesSummary = ref({ sales_count: 0, paid_total_mxn: 0, pending_total_mxn: 0, pending_deliveries_count: 0 })
@@ -1008,7 +918,6 @@ async function fetchDashboard() {
 async function fetchTariffs() {
   const res = await api.get<{ tariffs: AdminProductTariff[] }>('/admin/finance/tariffs')
   tariffs.value = res.tariffs
-  editableTariffs.value = res.tariffs.map((t) => ({ ...t }))
 }
 
 async function fetchDirectSales() {
@@ -1056,13 +965,25 @@ async function refreshActiveTab() {
 }
 
 async function switchTab(key: TabKey) {
+  if (activeTab.value === key) return
   activeTab.value = key
+  await router.replace({ query: key === 'resumen' ? {} : { tab: key } })
   await refreshActiveTab()
 }
 
-function selectPeriod(key: string) {
-  periodKey.value = key
-  if (key !== 'custom') applyFilters()
+watch(
+  () => route.query.tab,
+  (rawTab) => {
+    const nextTab = parseTab(rawTab)
+    if (nextTab !== activeTab.value) {
+      activeTab.value = nextTab
+      void refreshActiveTab()
+    }
+  }
+)
+
+function onPeriodChange() {
+  if (periodKey.value !== 'custom') applyFilters()
 }
 
 function applyFilters() {
@@ -1161,55 +1082,6 @@ async function deleteExpense(exp: AdminBusinessExpense) {
     await refreshActiveTab()
   } catch {
     notify('No se pudo eliminar el movimiento.', 'error')
-  }
-}
-
-// --- Costos y Tarifas ---
-function computeTariffCost(t: AdminProductTariff): number {
-  return (
-    Number(t.coffee_cost_mxn || 0) +
-    Number(t.bag_cost_mxn || 0) +
-    Number(t.label_cost_mxn || 0) +
-    Number(t.commission_cost_mxn || 0)
-  )
-}
-
-async function applyBulkCoffeeCost() {
-  isApplyingBulkCoffee.value = true
-  try {
-    const res = await api.post<{ message: string }>('/admin/finance/tariffs/bulk-coffee-cost', {
-      category_label: bulkCoffeeForm.category_label,
-      coffee_cost_per_kg_mxn: Number(bulkCoffeeForm.coffee_cost_per_kg_mxn || 0),
-    })
-    notify(res.message)
-    await fetchTariffs()
-  } catch (err: any) {
-    notify(err?.data?.message || 'Error al actualizar costo por kg.', 'error')
-  } finally {
-    isApplyingBulkCoffee.value = false
-  }
-}
-
-async function saveTariff(t: AdminProductTariff) {
-  savingTariffId.value = t.id
-  try {
-    const res = await api.patch<{ tariff: AdminProductTariff }>(`/admin/finance/tariffs/${t.id}`, {
-      coffee_cost_mxn: t.coffee_cost_mxn,
-      bag_cost_mxn: t.bag_cost_mxn,
-      label_cost_mxn: t.label_cost_mxn,
-      commission_cost_mxn: t.commission_cost_mxn,
-      public_price_mxn: t.public_price_mxn,
-      wholesale_5kg_price_mxn: t.wholesale_5kg_price_mxn,
-      wholesale_10kg_price_mxn: t.wholesale_10kg_price_mxn,
-      wholesale_20kg_price_mxn: t.wholesale_20kg_price_mxn,
-      reseller_price_mxn: t.reseller_price_mxn,
-    })
-    Object.assign(t, res.tariff)
-    notify(`Tarifa ${t.display_name} actualizada.`)
-  } catch (err: any) {
-    notify(err?.data?.message || 'Error al guardar tarifa.', 'error')
-  } finally {
-    savingTariffId.value = null
   }
 }
 

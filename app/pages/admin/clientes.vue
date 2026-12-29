@@ -1,20 +1,13 @@
 <template>
-  <div class="max-w-7xl mx-auto px-6 md:px-12 py-10 md:py-14 space-y-8">
-    <!-- Barra de subnavegación Admin -->
-    <AdminNavBar />
-
+  <div class="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-6 lg:py-8 space-y-6">
     <!-- 1. Cabecera y KPIs -->
-    <section class="space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-5">
-        <div class="space-y-2">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 border border-primary/35 text-primary font-label-caps text-[10px] uppercase tracking-[0.18em] font-semibold">
-            <span class="material-symbols-outlined text-sm">group</span>
-            <span>Panel de Administración</span>
-          </div>
-          <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
+    <section class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-outline-variant/20 pb-4">
+        <div>
+          <h1 class="font-jakarta text-2xl sm:text-3xl font-semibold tracking-tight text-on-surface">
             Gestión de Clientes
           </h1>
-          <p class="text-sm text-silver-muted">
+          <p class="text-xs sm:text-sm text-silver-muted mt-1">
             Consulta clientes registrados, compradores invitados, historial de gasto, suscripciones activas y accesos de cuenta.
           </p>
         </div>
@@ -733,7 +726,6 @@
 </template>
 
 <script setup lang="ts">
-import AdminNavBar from '~/components/admin/AdminNavBar.vue'
 import { useAuthStore } from '~/stores/auth'
 import type {
   AdminCustomerDetail,
@@ -746,6 +738,7 @@ import type {
 } from '~/types/shop'
 
 definePageMeta({
+  layout: 'admin',
   middleware: ['admin'],
 })
 

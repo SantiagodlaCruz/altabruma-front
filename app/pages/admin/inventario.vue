@@ -1,19 +1,13 @@
 <template>
-  <div class="max-w-7xl mx-auto px-6 md:px-12 py-10 md:py-14 space-y-8">
-    <AdminNavBar />
-
+  <div class="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-6 lg:py-8 space-y-6">
     <!-- Cabecera -->
-    <section class="space-y-6">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-outline-variant/20 pb-5">
-        <div class="space-y-2">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 border border-primary/35 text-primary font-label-caps text-[10px] uppercase tracking-[0.18em] font-semibold">
-            <span class="material-symbols-outlined text-sm">inventory_2</span>
-            <span>Operación Interna &middot; Inventario</span>
-          </div>
-          <h1 class="font-headline-xl text-3xl sm:text-4xl text-on-surface font-normal">
+    <section class="space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-outline-variant/20 pb-4">
+        <div>
+          <h1 class="font-jakarta text-2xl sm:text-3xl font-semibold tracking-tight text-on-surface">
             Inventario por Presentación
           </h1>
-          <p class="text-sm text-silver-muted">
+          <p class="text-xs sm:text-sm text-silver-muted mt-1">
             Control ágil de bolsas listas para venta, muestras internas y sincronización automática con gastos al registrar compras.
           </p>
         </div>
@@ -416,7 +410,6 @@
 import AdminCoffeeLotModal from '~/components/admin/AdminCoffeeLotModal.vue'
 import AdminInventoryAdjustModal from '~/components/admin/AdminInventoryAdjustModal.vue'
 import AdminInventoryEntryModal from '~/components/admin/AdminInventoryEntryModal.vue'
-import AdminNavBar from '~/components/admin/AdminNavBar.vue'
 import BaseNumberInput from '~/components/ui/BaseNumberInput.vue'
 import type {
   AdminProductionCoffeeLot,
@@ -425,6 +418,7 @@ import type {
 } from '~/types/shop'
 
 definePageMeta({
+  layout: 'admin',
   middleware: ['admin'],
 })
 
