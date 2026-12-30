@@ -1,5 +1,69 @@
 <template>
   <section class="space-y-8">
+    <!-- Configuración de Tienda en Línea: Envío e Incentivo SPEI -->
+    <form
+      class="theme-card p-5 sm:p-6 space-y-4 border-primary/30"
+      @submit.prevent="saveStorefrontSettings"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/20 pb-3">
+        <div>
+          <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">
+            Tienda en Línea: Envío e Incentivo SPEI
+          </h2>
+          <p class="text-xs text-silver-muted mt-0.5">
+            Ajusta el envío estándar, el monto para envío gratis y el descuento opcional al pagar con transferencia SPEI.
+          </p>
+        </div>
+        <button
+          type="submit"
+          :disabled="isSavingSettings"
+          class="theme-btn-primary px-4 py-2 text-[11px] shrink-0"
+        >
+          {{ isSavingSettings ? 'Guardando...' : 'Guardar reglas' }}
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <BaseNumberInput
+          v-model="settingsForm.base_shipping_cost_mxn"
+          label="Envío estándar s/IVA (MXN)"
+          size="sm"
+          :min="0"
+          step="1"
+          :button-step="10"
+          required
+        />
+        <BaseNumberInput
+          v-model="settingsForm.free_shipping_threshold_mxn"
+          label="Envío gratis desde (MXN)"
+          size="sm"
+          :min="0"
+          step="1"
+          :button-step="50"
+          required
+        />
+        <BaseNumberInput
+          v-model="settingsForm.spei_discount_percent"
+          label="Descuento pagando con SPEI (%)"
+          size="sm"
+          :min="0"
+          :max="50"
+          step="0.5"
+          :button-step="0.5"
+          required
+        />
+      </div>
+
+      <p class="text-[11px] text-silver-muted">
+        <span v-if="Number(settingsForm.spei_discount_percent) > 0" class="text-emerald-400 font-medium">
+          Activo: los clientes que elijan Transferencia SPEI ahorrarán {{ settingsForm.spei_discount_percent }}% en café (no aplica en suscripciones).
+        </span>
+        <span v-else>
+          En <strong class="text-on-surface">0%</strong> el incentivo SPEI está desactivado. Sugerencia: 3% para reducir comisiones de tarjeta en Stripe.
+        </span>
+      </p>
+    </form>
+
     <!-- Grupos por línea de café -->
     <div v-if="coffeeGroups.length === 0 && sampleTariffs.length === 0" class="theme-card p-10 text-center space-y-2">
       <span class="material-symbols-outlined text-3xl text-outline">price_change</span>
@@ -479,10 +543,11 @@
 
 <script setup lang="ts">
 import BaseNumberInput from '~/components/ui/BaseNumberInput.vue'
-import type { AdminProductTariff } from '~/types/shop'
+import type { AdminProductTariff, AdminStorefrontSettings } from '~/types/shop'
 
 const props = defineProps<{
   tariffs: AdminProductTariff[]
+  storefrontSettings: AdminStorefrontSettings
 }>()
 
 const emit = defineEmits<{
@@ -491,6 +556,44 @@ const emit = defineEmits<{
 }>()
 
 const api = useApi()
+
+const isSavingSettings = ref(false)
+const settingsForm = reactive<AdminStorefrontSettings>({
+  base_shipping_cost_mxn: props.storefrontSettings.base_shipping_cost_mxn ?? 150,
+  free_shipping_threshold_mxn: props.storefrontSettings.free_shipping_threshold_mxn ?? 999,
+  spei_discount_percent: props.storefrontSettings.spei_discount_percent ?? 0,
+})
+
+watch(
+  () => props.storefrontSettings,
+  (next) => {
+    if (!next) return
+    settingsForm.base_shipping_cost_mxn = Number(next.base_shipping_cost_mxn ?? 150)
+    settingsForm.free_shipping_threshold_mxn = Number(next.free_shipping_threshold_mxn ?? 999)
+    settingsForm.spei_discount_percent = Number(next.spei_discount_percent ?? 0)
+  },
+  { deep: true }
+)
+
+async function saveStorefrontSettings() {
+  isSavingSettings.value = true
+  try {
+    const res = await api.put<{ message: string; storefront_settings: AdminStorefrontSettings }>(
+      '/admin/finance/tariffs/storefront-settings',
+      {
+        base_shipping_cost_mxn: Number(settingsForm.base_shipping_cost_mxn || 0),
+        free_shipping_threshold_mxn: Number(settingsForm.free_shipping_threshold_mxn || 0),
+        spei_discount_percent: Number(settingsForm.spei_discount_percent || 0),
+      }
+    )
+    emit('notify', res.message, 'success')
+    emit('updated')
+  } catch (err: any) {
+    emit('notify', err?.data?.message || 'Error al guardar reglas de tienda online.', 'error')
+  } finally {
+    isSavingSettings.value = false
+  }
+}
 
 const lineOrder = ['Premium', 'Premium en Grano', 'Tradicional']
 const lineTitles: Record<string, string> = {

@@ -565,7 +565,15 @@
               @click="!(cartHasSubscription && method.type !== 'card') && (paymentMethodType = method.type)"
             >
               <span class="material-symbols-outlined text-xl text-primary">{{ method.icon }}</span>
-              <span class="block text-xs font-semibold text-on-surface">{{ method.label }}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-on-surface">{{ method.label }}</span>
+                <span
+                  v-if="method.type === 'spei_transfer' && !cartHasSubscription && (cartStore.totals?.spei_discount_percent ?? 0) > 0"
+                  class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[9.5px] font-semibold uppercase tracking-wider"
+                >
+                  Ahorra {{ cartStore.totals?.spei_discount_percent }}%
+                </span>
+              </div>
               <span class="block text-[10.5px] text-silver-muted leading-snug">
                 {{
                   cartHasSubscription && method.type !== 'card'
@@ -675,6 +683,10 @@
             <span>Descuento</span>
             <span class="font-label-numeric">-{{ formatMxn(cartStore.totals.discount_total_mxn) }}</span>
           </div>
+          <div v-if="activeSpeiDiscount > 0" class="flex justify-between text-emerald-400">
+            <span>Incentivo SPEI (&minus;{{ cartStore.totals.spei_discount_percent }}%)</span>
+            <span class="font-label-numeric">-{{ formatMxn(activeSpeiDiscount) }}</span>
+          </div>
           <div class="flex justify-between text-silver-muted">
             <span>Envío</span>
             <span class="font-label-numeric" :class="cartStore.totals.is_free_shipping ? 'text-primary font-medium' : 'text-on-surface'">
@@ -693,7 +705,7 @@
           <div class="pt-3 mt-2 border-t border-outline-variant/25 flex justify-between items-baseline">
             <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total a Pagar</span>
             <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
-              {{ formatMxn(cartStore.totals.grand_total_mxn) }}
+              {{ formatMxn(displayGrandTotal) }}
             </span>
           </div>
         </div>
@@ -741,6 +753,15 @@ const pendingCardOrder = ref<PlaceOrderResponse | null>(null)
 
 const cartHasSubscription = computed(() =>
   cartStore.lines.some((line) => Boolean(line.is_subscription))
+)
+
+const activeSpeiDiscount = computed(() => {
+  if (cartHasSubscription.value || paymentMethodType.value !== 'spei_transfer') return 0
+  return Number(cartStore.totals?.spei_potential_discount_mxn ?? 0)
+})
+
+const displayGrandTotal = computed(() =>
+  Math.max(0, Math.round((Number(cartStore.totals?.grand_total_mxn ?? 0) - activeSpeiDiscount.value) * 100) / 100)
 )
 
 watch(

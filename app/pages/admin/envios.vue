@@ -918,7 +918,7 @@ const dispatchForm = reactive({
   actual_label_cost_mxn: '' as string | number,
   packages_count: 1,
   estimated_delivery_date: '',
-  record_expense: false,
+  record_expense: true,
 })
 
 const stageTabs = computed(() => [
@@ -1139,7 +1139,7 @@ async function submitDispatch() {
     dispatchForm.actual_label_cost_mxn = ''
     dispatchForm.packages_count = 1
     dispatchForm.estimated_delivery_date = ''
-    dispatchForm.record_expense = false
+    dispatchForm.record_expense = true
     showNewShipmentForm.value = false
 
     panelSuccess.value = res.message

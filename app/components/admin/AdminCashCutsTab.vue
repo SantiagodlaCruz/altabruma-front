@@ -286,6 +286,7 @@
               </p>
               <p class="text-[11px] text-silver-muted font-numeric">
                 Gastos {{ formatMxn(cutPreview.total_expenses_mxn) }}
+                <span v-if="(cutPreview.gateway_fees_mxn || 0) > 0"> &middot; Stripe {{ formatMxn(cutPreview.gateway_fees_mxn || 0) }}</span>
                 <span v-if="cutPreview.withdrawals_mxn > 0"> &middot; Retiros {{ formatMxn(cutPreview.withdrawals_mxn) }}</span>
               </p>
             </div>
@@ -610,7 +611,9 @@ const totalInflows = computed(() => {
 
 const totalOutflows = computed(() => {
   if (!cutPreview.value) return 0
-  return Number(cutPreview.value.total_expenses_mxn) + Number(cutPreview.value.withdrawals_mxn)
+  return Number(cutPreview.value.total_expenses_mxn)
+    + Number(cutPreview.value.gateway_fees_mxn || 0)
+    + Number(cutPreview.value.withdrawals_mxn)
 })
 
 const totalCounted = computed(() =>

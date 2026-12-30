@@ -675,6 +675,64 @@
                 </div>
               </div>
 
+              <!-- Ingreso Neto Real del Pedido (Café vs. Envío, Stripe y Guía) -->
+              <div
+                v-if="selectedOrder.net_breakdown"
+                class="theme-card p-5 space-y-2.5 text-xs bg-surface-container-lowest/60"
+              >
+                <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2">
+                  <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline">
+                    Ingreso Neto Real del Pedido
+                  </span>
+                  <span
+                    v-if="selectedOrder.net_breakdown.is_fee_estimated"
+                    class="text-[10px] text-amber-300"
+                  >
+                    Comisión estimada
+                  </span>
+                </div>
+
+                <div class="space-y-1.5 font-numeric">
+                  <div class="flex justify-between text-silver-muted">
+                    <span class="font-jakarta">Café / Productos</span>
+                    <span class="text-on-surface">{{ formatMxn(selectedOrder.net_breakdown.products_revenue_mxn) }}</span>
+                  </div>
+                  <div class="flex justify-between text-silver-muted">
+                    <span class="font-jakarta">Envío cobrado (c/IVA)</span>
+                    <span class="text-on-surface">
+                      {{ selectedOrder.net_breakdown.shipping_charged_mxn > 0 ? formatMxn(selectedOrder.net_breakdown.shipping_charged_mxn) : 'Gratis' }}
+                    </span>
+                  </div>
+                  <div class="flex justify-between text-error">
+                    <span class="font-jakarta">
+                      &minus; Comisión Stripe
+                      <span class="text-[10px] opacity-80">
+                        ({{ formatMxn(selectedOrder.net_breakdown.gateway_fee_base_mxn) }} + IVA {{ formatMxn(selectedOrder.net_breakdown.gateway_fee_vat_mxn) }})
+                      </span>
+                    </span>
+                    <span>&minus;{{ formatMxn(selectedOrder.net_breakdown.gateway_fee_total_mxn) }}</span>
+                  </div>
+                  <div class="flex justify-between text-silver-muted">
+                    <span class="font-jakarta">&minus; Costo real de guía</span>
+                    <span
+                      v-if="selectedOrder.net_breakdown.shipping_label_cost_mxn !== null"
+                      class="text-on-surface"
+                    >
+                      &minus;{{ formatMxn(selectedOrder.net_breakdown.shipping_label_cost_mxn) }}
+                    </span>
+                    <span v-else class="text-outline font-jakarta italic">Pendiente de guía</span>
+                  </div>
+                  <div class="pt-2 border-t border-outline-variant/20 flex justify-between items-baseline">
+                    <span class="font-label-caps text-[10px] uppercase tracking-wider text-emerald-400 font-jakarta">
+                      Neto libre Altabruma
+                    </span>
+                    <strong class="text-base text-emerald-400 font-semibold">
+                      {{ formatMxn(selectedOrder.net_breakdown.net_after_fees_and_shipping_mxn) }}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
               <!-- Formulario compacto: Actualizar Estado Operativo -->
               <form class="theme-card p-5 space-y-4 border-primary/25" @submit.prevent="submitStatusUpdate">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/20 pb-2.5">
@@ -1184,7 +1242,7 @@ const shipmentForm = reactive({
   tracking_number: '',
   tracking_url: '',
   actual_label_cost_mxn: '' as string | number,
-  record_expense: false,
+  record_expense: true,
   mark_as_shipped: true,
 })
 
@@ -1409,7 +1467,7 @@ async function submitManualShipment() {
     shipmentForm.tracking_number = ''
     shipmentForm.tracking_url = ''
     shipmentForm.actual_label_cost_mxn = ''
-    shipmentForm.record_expense = false
+    shipmentForm.record_expense = true
     showAdditionalShipmentForm.value = false
     drawerSuccess.value = res.message
     await fetchOrders(currentPage.value)

@@ -125,6 +125,10 @@ export interface CartTotals {
   grand_total_mxn: number
   total_weight_grams: number
   is_free_shipping: boolean
+  free_shipping_threshold_mxn?: number
+  spei_discount_percent?: number
+  spei_potential_discount_mxn?: number
+  spei_discount_applied_mxn?: number
   coupon_applied: {
     code: string
     discount_type: string
@@ -215,6 +219,10 @@ export interface OrderPaymentResource {
   payment_intent_id?: string | null
   status: string
   amount_mxn: number
+  gateway_fee_mxn?: number
+  gateway_fee_vat_mxn?: number
+  gateway_fee_total_mxn?: number
+  net_received_mxn?: number | null
   spei_clabe: string | null
   spei_bank: string | null
   cash_voucher_reference: string | null
@@ -519,8 +527,21 @@ export interface AdminOrderStatusHistory {
   created_at: string | null
 }
 
+export interface AdminOrderNetBreakdown {
+  products_revenue_mxn: number
+  shipping_charged_mxn: number
+  gateway_fee_base_mxn: number
+  gateway_fee_vat_mxn: number
+  gateway_fee_total_mxn: number
+  is_fee_estimated: boolean
+  shipping_label_cost_mxn: number | null
+  shipping_balance_mxn: number | null
+  net_after_fees_and_shipping_mxn: number
+}
+
 export interface AdminOrderDetail extends AdminOrderListItem {
   total_weight_grams?: number
+  net_breakdown?: AdminOrderNetBreakdown
   financials: {
     subtotal_mxn: number
     discount_total_mxn: number
@@ -779,9 +800,14 @@ export interface AdminOnlineSale {
   payment_status: 'paid' | 'pending' | 'cancelled'
   is_paid: boolean
   subtotal_mxn: number
+  coffee_revenue_mxn?: number
   shipping_mxn: number
+  shipping_with_tax_mxn?: number
   tax_mxn: number
   discount_mxn: number
+  gateway_fee_mxn?: number
+  label_cost_mxn?: number | null
+  net_after_fees_mxn?: number
   grand_total_mxn: number
   has_subscription: boolean
   units_count: number
@@ -795,6 +821,11 @@ export interface AdminOnlineSalesResponse {
     orders_count: number
     paid_count: number
     paid_total_mxn: number
+    coffee_revenue_mxn?: number
+    shipping_revenue_mxn?: number
+    gateway_fees_mxn?: number
+    shipping_labels_cost_mxn?: number
+    net_after_fees_and_shipping_mxn?: number
     pending_count: number
     pending_total_mxn: number
     avg_ticket_mxn: number
@@ -865,6 +896,12 @@ export interface AdminCashCut {
   created_at: string | null
 }
 
+export interface AdminStorefrontSettings {
+  base_shipping_cost_mxn: number
+  free_shipping_threshold_mxn: number
+  spei_discount_percent: number
+}
+
 export interface AdminCashCutPreview {
   period_start: string
   period_end: string
@@ -872,6 +909,8 @@ export interface AdminCashCutPreview {
   opening_source: 'manual_override' | 'previous_cut' | 'opening_config'
   previous_cut_number: string | null
   online_revenue_mxn: number
+  online_net_received_mxn?: number
+  gateway_fees_mxn?: number
   direct_sales_revenue_mxn: number
   capital_contributions_mxn: number
   total_expenses_mxn: number
@@ -894,6 +933,18 @@ export interface AdminFinanceDashboardResponse {
   }
   kpis: {
     online_revenue_mxn: number
+    online_products_revenue_mxn?: number
+    online_shipping_base_mxn?: number
+    online_shipping_tax_mxn?: number
+    online_shipping_revenue_mxn?: number
+    online_gateway_fee_base_mxn?: number
+    online_gateway_fee_vat_mxn?: number
+    online_gateway_fees_mxn?: number
+    online_net_received_mxn?: number
+    shipping_expenses_mxn?: number
+    shipments_label_cost_mxn?: number
+    effective_shipping_cost_mxn?: number
+    shipping_net_balance_mxn?: number
     online_orders_count: number
     direct_sales_revenue_mxn: number
     direct_sales_paid_count: number
@@ -958,6 +1009,7 @@ export interface AdminFinanceDashboardResponse {
     direct_sales_revenue_mxn: number
     total_revenue_mxn: number
     expenses_mxn: number
+    gateway_fees_mxn?: number
     net_profit_mxn: number
   }>
   team_breakdown: Array<{
@@ -1014,6 +1066,9 @@ export interface AdminProductionCoffeeLot {
   roasted_weight_kg: number
   remaining_weight_kg: number
   packed_weight_kg: number
+  can_edit?: boolean
+  business_expense_id?: number | null
+  expense_payment_method?: 'cash' | 'transfer' | 'card' | string | null
   shrinkage_percent: number | null
   green_total_cost_mxn: number
   extra_cost_mxn: number

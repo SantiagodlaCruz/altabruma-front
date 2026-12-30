@@ -25,7 +25,7 @@
             <span class="material-symbols-outlined text-base">inventory</span>
             <span>Empacar Bolsas</span>
           </button>
-          <button type="button" class="theme-btn-primary px-4 py-2.5 text-xs" @click="isLotModalOpen = true">
+          <button type="button" class="theme-btn-primary px-4 py-2.5 text-xs" @click="openNewLotModal">
             <span class="material-symbols-outlined text-base">add_box</span>
             <span>Nuevo Lote de Café</span>
           </button>
@@ -77,13 +77,18 @@
     <section v-if="overview" class="theme-card overflow-hidden">
       <div class="px-6 py-4 border-b border-outline-variant/20 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="font-headline-md text-lg text-on-surface">Lotes de Café (Costo Real por Kilo)</h2>
+          <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Lotes de Café (Costo Real por Kilo)</h2>
           <p class="text-[11px] text-silver-muted">
             Registra lo que pagaste y los kg finales recibidos; al empacar bolsas se toma ese costo/kg automáticamente.
           </p>
         </div>
-        <button type="button" class="text-xs font-semibold text-primary hover:underline" @click="isLotModalOpen = true">
-          + Registrar Lote
+        <button
+          type="button"
+          class="theme-btn-secondary px-3.5 py-1.5 text-[11px] border-primary/35 text-primary shrink-0"
+          @click="openNewLotModal"
+        >
+          <span class="material-symbols-outlined text-sm">add</span>
+          <span>Registrar Lote</span>
         </button>
       </div>
 
@@ -180,25 +185,40 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-outline-variant/15">
+          <div class="flex items-center justify-between pt-2.5 border-t border-outline-variant/15">
             <button
               v-if="lot.remaining_weight_kg > 0"
               type="button"
-              class="text-xs font-semibold text-primary hover:underline"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/12 border border-primary/35 text-[11px] font-medium text-primary hover:bg-primary/20 hover:border-primary/60 transition-colors"
               @click="openPackModal(lot.id)"
             >
-              Empacar bolsas &rarr;
+              <span class="material-symbols-outlined text-[15px]">package_2</span>
+              <span>Empacar bolsas</span>
             </button>
             <span v-else class="text-[10.5px] text-silver-muted uppercase font-label-caps">Agotado</span>
-            <button
-              v-if="lot.packed_weight_kg === 0"
-              type="button"
-              class="text-outline hover:text-error"
-              title="Eliminar lote sin empacar"
-              @click="deleteLot(lot)"
+            <div
+              v-if="lot.can_edit ?? (lot.packed_weight_kg === 0 && (lot.profitability?.packed_bags_count ?? 0) === 0)"
+              class="flex items-center gap-1.5"
             >
-              <span class="material-symbols-outlined text-base">delete</span>
-            </button>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-lg border border-outline-variant/25 bg-surface-container-low/60 inline-flex items-center justify-center text-outline hover:text-primary hover:border-primary/45 hover:bg-primary/10 transition-colors"
+                title="Editar lote sin empacar"
+                aria-label="Editar lote"
+                @click="openEditLotModal(lot)"
+              >
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+              </button>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-lg border border-outline-variant/25 bg-surface-container-low/60 inline-flex items-center justify-center text-outline hover:text-error hover:border-error/45 hover:bg-error-container/25 transition-colors"
+                title="Eliminar lote sin empacar"
+                aria-label="Eliminar lote"
+                @click="deleteLot(lot)"
+              >
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -207,8 +227,12 @@
     <!-- Tabla principal de las 10 presentaciones -->
     <section v-if="overview" class="theme-card overflow-hidden">
       <div class="px-6 py-4 border-b border-outline-variant/20 flex items-center justify-between">
-        <h2 class="font-headline-md text-lg text-on-surface">Presentaciones Oficiales + Muestra Interna</h2>
-        <button type="button" class="text-xs text-primary hover:underline inline-flex items-center gap-1" @click="fetchOverview">
+        <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Presentaciones Oficiales + Muestra Interna</h2>
+        <button
+          type="button"
+          class="theme-btn-secondary px-3.5 py-1.5 text-[11px] shrink-0"
+          @click="fetchOverview"
+        >
           <span class="material-symbols-outlined text-sm" :class="isLoading ? 'animate-spin' : ''">refresh</span>
           <span>Actualizar</span>
         </button>
@@ -280,13 +304,25 @@
               </td>
               <td class="py-3 px-3 text-right font-numeric text-silver">{{ formatMxn(item.average_unit_cost_mxn) }}</td>
               <td class="py-3 px-3 text-right font-numeric text-on-surface">{{ formatMxn(item.stock_value_mxn) }}</td>
-              <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                <button type="button" class="text-[11px] font-semibold text-primary hover:underline" @click="openPackModalForCategory(item.category_label)">
-                  Empacar
-                </button>
-                <button type="button" class="text-[11px] text-silver-muted hover:text-on-surface" @click="openAdjustModal(item.inventory_item_id)">
-                  Ajustar
-                </button>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/12 border border-primary/35 text-[11px] font-medium text-primary hover:bg-primary/20 hover:border-primary/60 transition-colors"
+                    @click="openPackModalForCategory(item.category_label)"
+                  >
+                    <span class="material-symbols-outlined text-[15px]">package_2</span>
+                    <span>Empacar</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-[11px] font-medium text-silver-muted hover:text-on-surface hover:border-outline hover:bg-surface-container-high/50 transition-colors"
+                    @click="openAdjustModal(item.inventory_item_id)"
+                  >
+                    <span class="material-symbols-outlined text-[15px]">tune</span>
+                    <span>Ajustar</span>
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -302,7 +338,7 @@
         @click="showBulk = !showBulk"
       >
         <div>
-          <h2 class="font-headline-md text-lg text-on-surface">Café a Granel e Insumos (Almacén)</h2>
+          <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Café a Granel e Insumos (Almacén)</h2>
           <p class="text-[11px] text-outline">{{ overview.supplies_and_bulk.length }} artículos vinculados al almacén principal</p>
         </div>
         <span class="material-symbols-outlined text-silver transition-transform" :class="showBulk ? 'rotate-180' : ''">expand_more</span>
@@ -325,10 +361,25 @@
               <td class="py-2.5 px-3 text-silver-muted">{{ sup.item_type_label }}</td>
               <td class="py-2.5 px-3 text-right font-numeric text-on-surface">{{ sup.stock_on_hand }}</td>
               <td class="py-2.5 px-3 text-right text-outline">{{ sup.unit_of_measure === 'grams' ? 'gramos' : 'pzas' }}</td>
-              <td class="py-2.5 px-4 text-right">
-                <button type="button" class="text-[11px] text-primary hover:underline" @click="openSupplyModal(sup.inventory_item_id)">
-                  + Entrada
-                </button>
+              <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/12 border border-primary/35 text-[11px] font-medium text-primary hover:bg-primary/20 hover:border-primary/60 transition-colors"
+                    @click="openSupplyModal(sup.inventory_item_id)"
+                  >
+                    <span class="material-symbols-outlined text-[15px]">add</span>
+                    <span>Entrada</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-[11px] font-medium text-silver-muted hover:text-on-surface hover:border-outline hover:bg-surface-container-high/50 transition-colors"
+                    @click="openAdjustModal(sup.inventory_item_id)"
+                  >
+                    <span class="material-symbols-outlined text-[15px]">tune</span>
+                    <span>Ajustar</span>
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -339,7 +390,7 @@
     <!-- Historial de movimientos (Kardex) -->
     <section v-if="overview" class="theme-card overflow-hidden">
       <div class="px-6 py-4 border-b border-outline-variant/20 flex items-center justify-between">
-        <h2 class="font-headline-md text-lg text-on-surface">Últimos Movimientos (Kardex)</h2>
+        <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">Últimos Movimientos (Kardex)</h2>
         <span class="text-xs text-outline font-numeric">{{ overview.recent_movements.length }} recientes</span>
       </div>
       <div v-if="overview.recent_movements.length === 0" class="p-10 text-center text-sm text-silver-muted">
@@ -385,7 +436,8 @@
     <!-- Modales extraídos como componentes reutilizables -->
     <AdminCoffeeLotModal
       :open="isLotModalOpen"
-      @close="isLotModalOpen = false"
+      :editing-lot="editingLot"
+      @close="closeLotModal"
       @created="onLotCreated"
     />
 
@@ -439,6 +491,7 @@ const feedbackMsg = ref<string | null>(null)
 const feedbackType = ref<'success' | 'error'>('success')
 
 const isLotModalOpen = ref(false)
+const editingLot = ref<AdminProductionCoffeeLot | null>(null)
 const isEntryModalOpen = ref(false)
 const isAdjustModalOpen = ref(false)
 const entryMode = ref<'pack' | 'supply'>('pack')
@@ -494,9 +547,24 @@ function openAdjustModal(itemId?: number | null) {
   isAdjustModalOpen.value = true
 }
 
+function openNewLotModal() {
+  editingLot.value = null
+  isLotModalOpen.value = true
+}
+
+function openEditLotModal(lot: AdminProductionCoffeeLot) {
+  editingLot.value = lot
+  isLotModalOpen.value = true
+}
+
+function closeLotModal() {
+  isLotModalOpen.value = false
+  editingLot.value = null
+}
+
 function switchFromPackToNewLot() {
   isEntryModalOpen.value = false
-  isLotModalOpen.value = true
+  openNewLotModal()
 }
 
 async function onLotCreated(payload: { message: string; lot_id: number }) {

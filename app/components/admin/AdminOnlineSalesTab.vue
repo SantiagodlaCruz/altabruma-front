@@ -1,52 +1,53 @@
 <template>
   <section class="space-y-6">
-    <!-- KPIs de Ventas en Línea -->
+    <!-- KPIs de Ventas en Línea (Separación real: Café, Envíos, Stripe y Neto Libre) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="theme-card p-5 space-y-1.5">
         <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline block">
-          Pedidos Online
+          Ventas de Café
         </span>
         <span class="font-numeric text-2xl font-semibold text-on-surface block">
-          {{ summary.orders_count }}
+          {{ formatMxn(summary.coffee_revenue_mxn ?? summary.paid_total_mxn) }}
         </span>
         <span class="text-[11px] text-silver-muted">
           {{ summary.paid_count }} pagados &middot; {{ summary.pending_count }} por cobrar
         </span>
       </div>
 
-      <div class="theme-card p-5 space-y-1.5 border-emerald-500/30">
-        <span class="font-label-caps text-[10px] uppercase tracking-wider text-emerald-400 block">
-          Cobrado Online
-        </span>
-        <span class="font-numeric text-2xl font-semibold text-emerald-400 block">
-          {{ formatMxn(summary.paid_total_mxn) }}
-        </span>
-        <span class="text-[11px] text-silver-muted">
-          {{ summary.paid_count }} pedidos confirmados
-        </span>
-      </div>
-
       <div class="theme-card p-5 space-y-1.5">
         <span class="font-label-caps text-[10px] uppercase tracking-wider text-outline block">
-          Por Cobrar
+          Envíos Cobrados
         </span>
-        <span class="font-numeric text-2xl font-semibold text-amber-300 block">
-          {{ formatMxn(summary.pending_total_mxn) }}
+        <span class="font-numeric text-2xl font-semibold text-on-surface block">
+          {{ formatMxn(summary.shipping_revenue_mxn ?? 0) }}
         </span>
-        <span class="text-[11px] text-silver-muted">
-          {{ summary.pending_count }} pendientes de pago
+        <span class="text-[11px] text-silver-muted font-numeric">
+          Costo guías: {{ formatMxn(summary.shipping_labels_cost_mxn ?? 0) }}
         </span>
       </div>
 
-      <div class="theme-card p-5 space-y-1.5 border-primary/35">
-        <span class="font-label-caps text-[10px] uppercase tracking-wider text-primary block">
-          Ticket Promedio
+      <div class="theme-card p-5 space-y-1.5 border-error/30">
+        <span class="font-label-caps text-[10px] uppercase tracking-wider text-error block">
+          Comisiones Stripe
         </span>
-        <span class="font-numeric text-2xl font-semibold text-primary block">
-          {{ formatMxn(summary.avg_ticket_mxn) }}
+        <span class="font-numeric text-2xl font-semibold text-error block">
+          &minus;{{ formatMxn(summary.gateway_fees_mxn ?? 0) }}
         </span>
         <span class="text-[11px] text-silver-muted">
-          Solo pedidos pagados
+          Incluye IVA sobre comisión
+        </span>
+      </div>
+
+      <div class="theme-card p-5 space-y-1.5 border-emerald-500/35">
+        <span class="font-label-caps text-[10px] uppercase tracking-wider text-emerald-400 block">
+          Neto Libre Online
+        </span>
+        <span class="font-numeric text-2xl font-semibold text-emerald-400 block">
+          {{ formatMxn(summary.net_after_fees_and_shipping_mxn ?? summary.paid_total_mxn) }}
+        </span>
+        <span class="text-[11px] text-silver-muted font-numeric">
+          Bruto {{ formatMxn(summary.paid_total_mxn) }}
+          <span v-if="summary.pending_total_mxn > 0"> &middot; Pend. {{ formatMxn(summary.pending_total_mxn) }}</span>
         </span>
       </div>
     </div>
@@ -127,7 +128,9 @@
               <th class="py-3 px-3">Artículos</th>
               <th class="py-3 px-3">Método</th>
               <th class="py-3 px-3">Estado</th>
-              <th class="py-3 px-3 text-right">Total</th>
+              <th class="py-3 px-3 text-right">Café / Envío</th>
+              <th class="py-3 px-3 text-right">Stripe / Guía</th>
+              <th class="py-3 px-3 text-right">Bruto / Neto</th>
               <th class="py-3 px-4 text-right">Acción</th>
             </tr>
           </thead>
@@ -191,12 +194,34 @@
                 </span>
               </td>
 
-              <td class="py-3.5 px-3 text-right whitespace-nowrap">
-                <span class="font-numeric text-sm font-semibold text-primary block">
+              <td class="py-3.5 px-3 text-right whitespace-nowrap font-numeric">
+                <span class="text-on-surface block font-medium">
+                  {{ formatMxn(sale.coffee_revenue_mxn ?? sale.subtotal_mxn) }}
+                </span>
+                <span class="block text-[10px] text-silver-muted">
+                  {{ (sale.shipping_with_tax_mxn ?? sale.shipping_mxn) > 0 ? `Envío ${formatMxn(sale.shipping_with_tax_mxn ?? sale.shipping_mxn)}` : 'Envío gratis' }}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-3 text-right whitespace-nowrap font-numeric">
+                <span v-if="sale.is_paid && (sale.gateway_fee_mxn ?? 0) > 0" class="block text-error text-[11px]">
+                  &minus;{{ formatMxn(sale.gateway_fee_mxn ?? 0) }}
+                </span>
+                <span v-else class="block text-outline text-[11px]">—</span>
+                <span
+                  v-if="sale.label_cost_mxn !== null && sale.label_cost_mxn !== undefined"
+                  class="block text-[10px] text-silver-muted"
+                >
+                  Guía &minus;{{ formatMxn(sale.label_cost_mxn) }}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-3 text-right whitespace-nowrap font-numeric">
+                <span class="text-sm font-semibold text-primary block">
                   {{ formatMxn(sale.grand_total_mxn) }}
                 </span>
-                <span v-if="sale.shipping_mxn > 0" class="block text-[10px] text-silver-muted font-numeric">
-                  Envío {{ formatMxn(sale.shipping_mxn) }}
+                <span v-if="sale.is_paid" class="block text-[10.5px] font-medium text-emerald-400">
+                  Neto {{ formatMxn(sale.net_after_fees_mxn ?? sale.grand_total_mxn) }}
                 </span>
               </td>
 
@@ -265,6 +290,11 @@ const summary = ref({
   orders_count: 0,
   paid_count: 0,
   paid_total_mxn: 0,
+  coffee_revenue_mxn: 0,
+  shipping_revenue_mxn: 0,
+  gateway_fees_mxn: 0,
+  shipping_labels_cost_mxn: 0,
+  net_after_fees_and_shipping_mxn: 0,
   pending_count: 0,
   pending_total_mxn: 0,
   avg_ticket_mxn: 0,

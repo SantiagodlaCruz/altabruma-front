@@ -132,7 +132,7 @@
               </span>
             </div>
             <div class="text-[11px] text-silver-muted pt-1 border-t border-outline-variant/20">
-              Ingresos cobrados menos gastos operativos
+              Ingresos menos gastos operativos y comisiones Stripe
             </div>
           </div>
 
@@ -208,6 +208,98 @@
             </div>
             <div class="text-[11px] text-silver-muted font-numeric pt-1 border-t border-outline-variant/20">
               Muestras: {{ dashboard.kpis.samples_delivered }} &middot; Stock actual: <strong class="text-on-surface">{{ dashboard.kpis.stock_available_units }}</strong> bolsas
+            </div>
+          </div>
+        </div>
+
+        <!-- Desglose Tienda en Línea: Café, Envíos, Comisiones Stripe y Guías -->
+        <div class="theme-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/20 pb-3">
+            <div>
+              <h2 class="font-jakarta text-base font-semibold tracking-tight text-on-surface">
+                Desglose Tienda en Línea
+              </h2>
+              <p class="text-xs text-silver-muted">
+                Separa las ventas de café de los envíos cobrados, comisiones de Stripe y costo real de guías.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="text-[11px] text-primary hover:underline font-medium"
+              @click="switchTab('online')"
+            >
+              Ver ventas en línea &rarr;
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-numeric">
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/20 space-y-1">
+              <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                Ventas de Café
+              </span>
+              <p class="text-lg font-semibold text-on-surface">
+                {{ formatMxn(dashboard.kpis.online_products_revenue_mxn ?? dashboard.kpis.online_revenue_mxn) }}
+              </p>
+              <p class="text-[10.5px] text-silver-muted font-jakarta">
+                Solo productos
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/20 space-y-1">
+              <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                Envíos Cobrados
+              </span>
+              <p class="text-lg font-semibold text-on-surface">
+                {{ formatMxn(dashboard.kpis.online_shipping_revenue_mxn ?? 0) }}
+              </p>
+              <p class="text-[10.5px] text-silver-muted">
+                Base {{ formatMxn(dashboard.kpis.online_shipping_base_mxn ?? 0) }} + IVA {{ formatMxn(dashboard.kpis.online_shipping_tax_mxn ?? 0) }}
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-error/30 space-y-1">
+              <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-error block">
+                Comisiones Stripe
+              </span>
+              <p class="text-lg font-semibold text-error">
+                &minus;{{ formatMxn(dashboard.kpis.online_gateway_fees_mxn ?? 0) }}
+              </p>
+              <p class="text-[10.5px] text-silver-muted">
+                Com. {{ formatMxn(dashboard.kpis.online_gateway_fee_base_mxn ?? 0) }} + IVA {{ formatMxn(dashboard.kpis.online_gateway_fee_vat_mxn ?? 0) }}
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/20 space-y-1">
+              <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-outline block">
+                Costo de Guías
+              </span>
+              <p class="text-lg font-semibold text-on-surface">
+                &minus;{{ formatMxn(dashboard.kpis.effective_shipping_cost_mxn ?? 0) }}
+              </p>
+              <p
+                class="text-[10.5px] font-medium"
+                :class="(dashboard.kpis.shipping_net_balance_mxn ?? 0) >= 0 ? 'text-emerald-400' : 'text-amber-300'"
+              >
+                Envíos: {{ (dashboard.kpis.shipping_net_balance_mxn ?? 0) >= 0 ? '+' : '' }}{{ formatMxn(dashboard.kpis.shipping_net_balance_mxn ?? 0) }}
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-500/8 border border-emerald-500/35 space-y-1">
+              <span class="font-label-caps text-[9.5px] uppercase tracking-wider text-emerald-400 block">
+                Neto Libre Online
+              </span>
+              <p class="text-lg font-semibold text-emerald-400">
+                {{
+                  formatMxn(
+                    Number(dashboard.kpis.online_revenue_mxn || 0)
+                      - Number(dashboard.kpis.online_gateway_fees_mxn || 0)
+                      - Number(dashboard.kpis.effective_shipping_cost_mxn || 0)
+                  )
+                }}
+              </p>
+              <p class="text-[10.5px] text-silver-muted font-jakarta">
+                Después de Stripe y guías
+              </p>
             </div>
           </div>
         </div>
@@ -656,6 +748,7 @@
     <AdminTariffsTab
       v-if="activeTab === 'tarifas'"
       :tariffs="tariffs"
+      :storefront-settings="storefrontSettings"
       @updated="fetchTariffs"
       @notify="notify"
     />
@@ -694,6 +787,7 @@ import type {
   AdminExpensesResponse,
   AdminFinanceDashboardResponse,
   AdminProductTariff,
+  AdminStorefrontSettings,
 } from '~/types/shop'
 
 definePageMeta({
@@ -823,6 +917,11 @@ const teamFilterOptions = computed(() => [
   ...teamUsers.value.map((u) => ({ value: String(u.id), label: u.name })),
 ])
 const tariffs = ref<AdminProductTariff[]>([])
+const storefrontSettings = ref<AdminStorefrontSettings>({
+  base_shipping_cost_mxn: 150,
+  free_shipping_threshold_mxn: 999,
+  spei_discount_percent: 0,
+})
 
 const directSales = ref<AdminDirectSale[]>([])
 const directSalesSummary = ref({ sales_count: 0, paid_total_mxn: 0, pending_total_mxn: 0, pending_deliveries_count: 0 })
@@ -874,8 +973,11 @@ async function fetchDashboard() {
 }
 
 async function fetchTariffs() {
-  const res = await api.get<{ tariffs: AdminProductTariff[] }>('/admin/finance/tariffs')
+  const res = await api.get<{ tariffs: AdminProductTariff[]; storefront_settings?: AdminStorefrontSettings }>('/admin/finance/tariffs')
   tariffs.value = res.tariffs
+  if (res.storefront_settings) {
+    storefrontSettings.value = res.storefront_settings
+  }
 }
 
 let directSalesSeq = 0

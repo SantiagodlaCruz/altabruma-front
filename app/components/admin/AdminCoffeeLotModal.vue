@@ -1,8 +1,8 @@
 <template>
   <BaseModal
     :open="open"
-    eyebrow="Paso 1 &middot; Compra y Tueste"
-    title="Registrar Lote de Café"
+    :eyebrow="editingLot ? `Editar Lote ${editingLot.lot_code}` : 'Paso 1 &middot; Compra y Tueste'"
+    :title="editingLot ? 'Editar Lote de Café' : 'Registrar Lote de Café'"
     max-width="lg"
     @close="$emit('close')"
   >
@@ -197,7 +197,8 @@
             class="rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary"
           />
           <span>
-            Registrar también automáticamente en <strong>Gastos (Café)</strong>
+            {{ editingLot?.business_expense_id ? 'Mantener y actualizar gasto vinculado en' : 'Registrar también automáticamente en' }}
+            <strong>Gastos (Café)</strong>
             <span class="font-numeric text-primary ml-1">({{ formatMxn(totalCost) }})</span>
           </span>
         </label>
@@ -223,7 +224,7 @@
         Cancelar
       </button>
       <button type="submit" :form="formId" :disabled="isSubmitting" class="theme-btn-primary px-6 py-2.5 text-xs">
-        {{ isSubmitting ? 'Guardando...' : 'Guardar Lote' }}
+        {{ isSubmitting ? 'Guardando...' : editingLot ? 'Guardar Cambios' : 'Guardar Lote' }}
       </button>
     </template>
   </BaseModal>
@@ -233,9 +234,11 @@
 import BaseField from '~/components/ui/BaseField.vue'
 import BaseModal from '~/components/ui/BaseModal.vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
+import type { AdminProductionCoffeeLot } from '~/types/shop'
 
 const props = defineProps<{
   open: boolean
+  editingLot?: AdminProductionCoffeeLot | null
 }>()
 
 const emit = defineEmits<{
@@ -360,10 +363,27 @@ watch(() => form.received_at, (newDate) => {
 watch(() => props.open, (isOpen) => {
   if (!isOpen) return
   errorMsg.value = null
-  lotCodeManuallyEdited.value = false
   showProrationCalc.value = false
   prorationForm.total_charge_mxn = ''
   prorationForm.total_order_kg = ''
+
+  if (props.editingLot) {
+    const lot = props.editingLot
+    form.category_label = lot.category_label || 'Premium'
+    form.received_at = lot.received_at || new Date().toISOString().slice(0, 10)
+    form.lot_code = lot.lot_code || dateIsoToLotCode(form.received_at)
+    lotCodeManuallyEdited.value = lot.lot_code !== dateIsoToLotCode(lot.received_at)
+    form.green_weight_kg = lot.green_weight_kg !== null && lot.green_weight_kg !== undefined ? lot.green_weight_kg : ''
+    form.roasted_weight_kg = lot.roasted_weight_kg
+    form.green_total_cost_mxn = lot.green_total_cost_mxn
+    form.extra_cost_mxn = lot.extra_cost_mxn ?? 0
+    form.also_record_expense = Boolean(lot.business_expense_id)
+    form.payment_method = lot.expense_payment_method || 'transfer'
+    form.notes = lot.notes ?? ''
+    return
+  }
+
+  lotCodeManuallyEdited.value = false
   form.category_label = 'Premium'
   form.received_at = new Date().toISOString().slice(0, 10)
   form.lot_code = dateIsoToLotCode(form.received_at)
@@ -389,7 +409,7 @@ async function submit() {
   isSubmitting.value = true
   errorMsg.value = null
   try {
-    const res = await api.post<{ message: string; lot: { id: number } }>('/admin/inventory-panel/lots', {
+    const payload = {
       category_label: form.category_label,
       received_at: form.received_at,
       lot_code: form.lot_code,
@@ -400,11 +420,23 @@ async function submit() {
       also_record_expense: form.also_record_expense,
       payment_method: form.payment_method,
       notes: form.notes || null,
-    })
+    }
+
+    const res = props.editingLot
+      ? await api.patch<{ message: string; lot: { id: number } }>(
+          `/admin/inventory-panel/lots/${props.editingLot.id}`,
+          payload
+        )
+      : await api.post<{ message: string; lot: { id: number } }>(
+          '/admin/inventory-panel/lots',
+          payload
+        )
+
     emit('created', { message: res.message, lot_id: res.lot.id })
     emit('close')
   } catch (err: any) {
-    errorMsg.value = err?.data?.message || 'Error al registrar el lote de café.'
+    errorMsg.value =
+      err?.data?.message || (props.editingLot ? 'Error al actualizar el lote de café.' : 'Error al registrar el lote de café.')
   } finally {
     isSubmitting.value = false
   }
