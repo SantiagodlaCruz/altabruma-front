@@ -171,7 +171,7 @@
             <tr class="border-b border-outline-variant/25 bg-surface-container-lowest/70 font-label-caps text-[11px] uppercase tracking-wider text-outline">
               <th class="py-3.5 px-5">Folio y Fecha</th>
               <th class="py-3.5 px-5">Cliente</th>
-              <th class="py-3.5 px-5">Pago</th>
+              <th class="py-3.5 px-5">Método</th>
               <th class="py-3.5 px-5">Estado</th>
               <th class="py-3.5 px-5 text-right">Total MXN</th>
               <th class="py-3.5 px-5 text-right">Acción</th>
@@ -220,17 +220,26 @@
 
               <td class="py-4 px-5 align-top">
                 <template v-if="row.payment_summary">
-                  <div class="text-on-surface font-medium">
-                    {{ formatPaymentMethod(row.payment_summary.method_type) }}
+                  <div class="inline-flex items-center gap-1.5 text-on-surface font-medium">
+                    <span class="material-symbols-outlined text-base text-primary">
+                      {{
+                        row.payment_summary.method_type === 'card'
+                          ? 'credit_card'
+                          : row.payment_summary.method_type === 'spei_transfer'
+                            ? 'account_balance'
+                            : 'payments'
+                      }}
+                    </span>
+                    <span>{{ formatPaymentMethod(row.payment_summary.method_type) }}</span>
                   </div>
-                  <span
-                    class="inline-block mt-1 px-2 py-0.5 rounded text-[9.5px] font-label-caps uppercase tracking-wider border"
-                    :class="paymentBadgeClasses(row.payment_summary.status)"
+                  <p
+                    v-if="row.status === 'pending_payment' && row.payment_summary.status === 'failed'"
+                    class="text-[10.5px] text-error mt-0.5"
                   >
-                    {{ formatPaymentStatus(row.payment_summary.status) }}
-                  </span>
+                    Cargo rechazado
+                  </p>
                 </template>
-                <span v-else class="text-outline">Sin pago</span>
+                <span v-else class="text-outline">—</span>
               </td>
 
               <td class="py-4 px-5 align-top">
@@ -558,7 +567,9 @@
                   <div v-if="selectedOrder.payments.length" class="pt-2 border-t border-outline-variant/15 space-y-1">
                     <p class="text-on-surface">
                       Método: <strong>{{ formatPaymentMethod(selectedOrder.payments[0]!.method_type) }}</strong>
-                      ({{ formatPaymentStatus(selectedOrder.payments[0]!.status) }})
+                    </p>
+                    <p v-if="selectedOrder.paid_at" class="text-[11px] text-silver-muted">
+                      Pagado: {{ formatDateTime(selectedOrder.paid_at) }}
                     </p>
                     <p v-if="selectedOrder.payments[0]!.spei_clabe" class="text-[11px] text-primary font-mono">
                       CLABE: {{ selectedOrder.payments[0]!.spei_clabe }}
@@ -667,7 +678,9 @@
                     </strong>
                   </div>
                   <div>
-                    <span class="text-outline block">Impuestos</span>
+                    <span class="text-outline block">
+                      {{ selectedOrder.financials.is_tax_inclusive === false ? 'Impuestos (+IVA)' : 'IVA incluido' }}
+                    </span>
                     <strong class="text-on-surface">
                       {{ formatMxn(selectedOrder.financials.items_tax_total_mxn + selectedOrder.financials.shipping_tax_mxn) }}
                     </strong>
@@ -1656,33 +1669,6 @@ function formatPaymentMethod(methodType: string): string {
   if (methodType === 'spei_transfer') return 'Transferencia SPEI'
   if (methodType === 'cash_voucher') return 'Efectivo'
   return methodType
-}
-
-function formatPaymentStatus(status: string): string {
-  switch (status) {
-    case 'succeeded':
-      return 'Pagado'
-    case 'pending':
-    case 'requires_customer_action':
-    case 'processing':
-      return 'Pendiente'
-    case 'failed':
-      return 'Rechazado'
-    case 'cancelled':
-      return 'Cancelado'
-    default:
-      return status
-  }
-}
-
-function paymentBadgeClasses(status: string): string {
-  if (status === 'succeeded') {
-    return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-  }
-  if (status === 'failed' || status === 'cancelled') {
-    return 'bg-error-container/30 text-error border-error/40'
-  }
-  return 'bg-surface-container-highest text-silver border-outline-variant/30'
 }
 
 function orderStatusClasses(status: string): string {

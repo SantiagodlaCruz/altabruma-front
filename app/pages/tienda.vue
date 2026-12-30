@@ -270,7 +270,7 @@
                       : 'bg-surface-container-highest text-silver-muted border-outline-variant/25'
                   "
                 >
-                  {{ product.tax_rate === 0 ? 'IVA 0% Café' : `IVA ${product.tax_rate}%` }}
+                  {{ product.tax_rate === 0 ? 'IVA 0% Café' : `IVA ${product.tax_rate}% incl.` }}
                 </span>
                 <span
                   v-if="product.sca_score"

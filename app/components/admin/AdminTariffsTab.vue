@@ -26,7 +26,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <BaseNumberInput
           v-model="settingsForm.base_shipping_cost_mxn"
-          label="Envío estándar s/IVA (MXN)"
+          label="Envío estándar IVA incluido (MXN)"
           size="sm"
           :min="0"
           step="1"

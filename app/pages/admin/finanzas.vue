@@ -253,7 +253,7 @@
                 {{ formatMxn(dashboard.kpis.online_shipping_revenue_mxn ?? 0) }}
               </p>
               <p class="text-[10.5px] text-silver-muted">
-                Base {{ formatMxn(dashboard.kpis.online_shipping_base_mxn ?? 0) }} + IVA {{ formatMxn(dashboard.kpis.online_shipping_tax_mxn ?? 0) }}
+                Sin IVA {{ formatMxn(dashboard.kpis.online_shipping_base_mxn ?? 0) }} · IVA incl. {{ formatMxn(dashboard.kpis.online_shipping_tax_mxn ?? 0) }}
               </p>
             </div>
 

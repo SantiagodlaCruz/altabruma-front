@@ -252,6 +252,7 @@ export interface OrderResource {
     shipping_tax_mxn: number
     items_tax_total_mxn: number
     grand_total_mxn: number
+    is_tax_inclusive?: boolean
     coupon_code: string | null
   }
   shipping_address: ShippingAddressPayload
@@ -549,6 +550,7 @@ export interface AdminOrderDetail extends AdminOrderListItem {
     shipping_tax_mxn: number
     items_tax_total_mxn: number
     grand_total_mxn: number
+    is_tax_inclusive?: boolean
     coupon_code: string | null
   }
   shipping_address: ShippingAddressPayload

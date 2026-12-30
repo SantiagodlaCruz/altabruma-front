@@ -42,7 +42,7 @@
         </h2>
         <ul class="list-disc pl-5 space-y-1.5">
           <li>Todos los precios están expresados en <strong class="text-on-surface">pesos mexicanos (MXN)</strong>.</li>
-          <li>Conforme a la legislación fiscal mexicana vigente, el café en grano o molido causa <strong class="text-on-surface">IVA 0%</strong>, mientras que accesorios y costos de envío causan <strong class="text-on-surface">IVA 16%</strong>, desglosados en tu resumen de compra.</li>
+          <li>Conforme a la legislación fiscal mexicana vigente, todos los precios publicados y tarifas de envío ya incluyen IVA: el café en grano o molido causa <strong class="text-on-surface">tasa 0% IVA</strong>, mientras que accesorios y envíos ya incluyen <strong class="text-on-surface">16% de IVA</strong>.</li>
           <li>La disponibilidad de cada presentación está sujeta a existencias. Si ocurre algún desajuste de inventario tras tu compra, nos comunicaremos para ofrecerte reemplazo o reembolso total.</li>
         </ul>
       </section>

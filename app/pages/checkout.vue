@@ -56,18 +56,20 @@
             {{ pendingCardOrder.order.financials.shipping_total_mxn === 0 ? 'Gratis' : formatMxn(pendingCardOrder.order.financials.shipping_total_mxn) }}
           </span>
         </div>
-        <div class="flex justify-between text-silver-muted">
-          <span>Impuestos (Productos + Envío)</span>
-          <span class="font-label-numeric text-on-surface">
-            {{ formatMxn(pendingCardOrder.order.financials.items_tax_total_mxn + pendingCardOrder.order.financials.shipping_tax_mxn) }}
-          </span>
-        </div>
         <div class="pt-3 border-t border-outline-variant/20 flex justify-between items-baseline">
           <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total</span>
           <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
             {{ formatMxn(pendingCardOrder.order.financials.grand_total_mxn) }}
           </span>
         </div>
+        <p class="text-[11px] text-outline text-right">
+          <template v-if="pendingCardOrder.order.financials.items_tax_total_mxn + pendingCardOrder.order.financials.shipping_tax_mxn > 0">
+            Precios en MXN · Incluye {{ formatMxn(pendingCardOrder.order.financials.items_tax_total_mxn + pendingCardOrder.order.financials.shipping_tax_mxn) }} de IVA
+          </template>
+          <template v-else>
+            Precios en MXN · IVA incluido (Café tasa 0%)
+          </template>
+        </p>
       </aside>
     </div>
 
@@ -664,7 +666,7 @@
               <p class="text-[11px] text-silver-muted">
                 {{ line.variant_label }}
                 <span class="text-primary ml-1">
-                  ({{ line.tax_rate === 0 ? 'IVA 0%' : `IVA ${line.tax_rate}%` }})
+                  ({{ line.tax_rate === 0 ? 'IVA 0%' : `IVA ${line.tax_rate}% incl.` }})
                 </span>
               </p>
             </div>
@@ -693,21 +695,20 @@
               {{ cartStore.totals.is_free_shipping ? 'Gratis' : formatMxn(cartStore.totals.shipping_total_mxn) }}
             </span>
           </div>
-          <div class="flex justify-between text-silver-muted">
-            <span>IVA Productos</span>
-            <span class="font-label-numeric text-on-surface">{{ formatMxn(cartStore.totals.items_tax_total_mxn) }}</span>
-          </div>
-          <div v-if="cartStore.totals.shipping_tax_mxn > 0" class="flex justify-between text-silver-muted">
-            <span>IVA Envío (16%)</span>
-            <span class="font-label-numeric text-on-surface">{{ formatMxn(cartStore.totals.shipping_tax_mxn) }}</span>
-          </div>
-
           <div class="pt-3 mt-2 border-t border-outline-variant/25 flex justify-between items-baseline">
             <span class="font-label-caps text-[10px] uppercase tracking-wider text-silver">Total a Pagar</span>
             <span class="font-numeric text-2xl text-primary font-semibold tracking-tight">
               {{ formatMxn(displayGrandTotal) }}
             </span>
           </div>
+          <p class="text-[11px] text-outline text-right">
+            <template v-if="cartStore.totals.items_tax_total_mxn + cartStore.totals.shipping_tax_mxn > 0">
+              Precios en MXN · Incluye {{ formatMxn(cartStore.totals.items_tax_total_mxn + cartStore.totals.shipping_tax_mxn) }} de IVA
+            </template>
+            <template v-else>
+              Precios en MXN · IVA incluido (Café tasa 0%)
+            </template>
+          </p>
         </div>
       </aside>
     </div>

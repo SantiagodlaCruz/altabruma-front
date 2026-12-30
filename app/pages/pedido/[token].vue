@@ -387,7 +387,7 @@
           <!-- Artículos del Pedido -->
           <section class="theme-card p-6 sm:p-8 space-y-5">
             <h2 class="font-headline-md text-xl text-on-surface font-normal border-b border-outline-variant/20 pb-3">
-              Artículos y Desglose Fiscal
+              Resumen del Pedido
             </h2>
 
             <div class="space-y-3">
@@ -405,7 +405,7 @@
                     <span v-if="item.grind_type"> &bull; {{ item.grind_type }}</span>
                   </p>
                   <span class="inline-block text-[10px] text-primary">
-                    {{ item.tax_rate === 0 ? 'Tasa 0% IVA' : `IVA ${item.tax_rate}% (${formatMxn(item.tax_amount_mxn)})` }}
+                    {{ item.tax_rate === 0 ? 'Tasa 0% IVA' : `IVA ${item.tax_rate}% incluido (${formatMxn(item.tax_amount_mxn)})` }}
                   </span>
                 </div>
                 <div class="text-right shrink-0">
@@ -431,7 +431,7 @@
                   {{ order.financials.shipping_total_mxn === 0 ? 'Gratis' : formatMxn(order.financials.shipping_total_mxn) }}
                 </span>
               </div>
-              <div class="flex justify-between text-silver-muted">
+              <div v-if="isLegacyTaxExclusive" class="flex justify-between text-silver-muted">
                 <span>Impuestos (Productos + Envío)</span>
                 <span class="font-label-numeric text-on-surface">
                   {{ formatMxn(order.financials.items_tax_total_mxn + order.financials.shipping_tax_mxn) }}
@@ -441,6 +441,14 @@
                 <span class="text-on-surface">Total</span>
                 <span class="text-primary">{{ formatMxn(order.financials.grand_total_mxn) }}</span>
               </div>
+              <p v-if="!isLegacyTaxExclusive" class="text-[11px] text-outline text-right pt-0.5">
+                <template v-if="order.financials.items_tax_total_mxn + order.financials.shipping_tax_mxn > 0">
+                  Precios en MXN · Incluye {{ formatMxn(order.financials.items_tax_total_mxn + order.financials.shipping_tax_mxn) }} de IVA
+                </template>
+                <template v-else>
+                  Precios en MXN · Café tasa 0% IVA
+                </template>
+              </p>
             </div>
           </section>
 
@@ -793,6 +801,16 @@ const isOrderOwner = computed(() => {
 
 const isAdminViewingOtherOrder = computed(() => {
   return authStore.isAuthenticated && authStore.isAdmin && !isOrderOwner.value
+})
+
+const isLegacyTaxExclusive = computed(() => {
+  const f = order.value?.financials
+  if (!f) return false
+  if (typeof f.is_tax_inclusive === 'boolean') {
+    return !f.is_tax_inclusive
+  }
+  const inclusiveExpected = (f.subtotal_mxn - f.discount_total_mxn) + f.shipping_total_mxn
+  return f.grand_total_mxn > inclusiveExpected + 0.05
 })
 
 useHead(() => ({
